@@ -1,0 +1,4186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Trading Bot Simulator</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg-primary: #0a0e17;
+    --bg-secondary: #111827;
+    --bg-card: #151d2e;
+    --bg-card-hover: #1a2438;
+    --border: #1e2a42;
+    --border-light: #2a3a5c;
+    --text-primary: #e8edf5;
+    --text-secondary: #8899b4;
+    --text-muted: #556680;
+    --accent: #3b82f6;
+    --accent-dim: #1e3a6e;
+    --green: #22c55e;
+    --green-dim: #0a3d1f;
+    --red: #ef4444;
+    --red-dim: #3d0a0a;
+    --yellow: #eab308;
+    --yellow-dim: #3d3508;
+    --purple: #a855f7;
+    --cyan: #06b6d4;
+    --font-mono: 'JetBrains Mono', 'Fira Code', monospace;
+    --font-sans: 'Inter', -apple-system, sans-serif;
+  }
+
+  body {
+    font-family: var(--font-sans);
+    background: var(--bg-primary);
+    color: var(--text-primary);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Header */
+  .header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 24px;
+    background: var(--bg-secondary);
+    border-bottom: 1px solid var(--border);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+
+  .header-left {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-weight: 700;
+    font-size: 1.1rem;
+    letter-spacing: -0.02em;
+  }
+
+  .logo-icon {
+    width: 32px;
+    height: 32px;
+    background: linear-gradient(135deg, var(--accent), var(--purple));
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+  }
+
+  .status-badge {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 12px;
+    border-radius: 20px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+
+  .status-badge.live {
+    background: var(--green-dim);
+    color: var(--green);
+    border: 1px solid rgba(34, 197, 94, 0.3);
+  }
+
+  .status-badge .pulse {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--green);
+    animation: pulse 2s infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.5; transform: scale(0.8); }
+  }
+
+  .header-right {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+  }
+
+  .market-status {
+    font-size: 0.8rem;
+    color: var(--text-secondary);
+    font-family: var(--font-mono);
+  }
+
+  .clock {
+    font-family: var(--font-mono);
+    font-size: 0.9rem;
+    color: var(--text-primary);
+    font-weight: 500;
+    background: var(--bg-card);
+    padding: 6px 14px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+  }
+
+  /* Controls Bar */
+  .controls-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 24px;
+    background: var(--bg-secondary);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .controls-left {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .btn {
+    padding: 6px 16px;
+    border-radius: 6px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: pointer;
+    border: 1px solid var(--border);
+    background: var(--bg-card);
+    color: var(--text-primary);
+    transition: all 0.15s;
+    font-family: var(--font-sans);
+  }
+
+  .btn:hover { background: var(--bg-card-hover); border-color: var(--border-light); }
+  .btn.active { background: var(--accent-dim); border-color: var(--accent); color: var(--accent); }
+  .btn.danger { border-color: rgba(239, 68, 68, 0.3); color: var(--red); }
+  .btn.danger:hover { background: var(--red-dim); }
+  .btn.success { border-color: rgba(34, 197, 94, 0.3); color: var(--green); }
+  .btn.success:hover { background: var(--green-dim); }
+
+  .speed-control {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.8rem;
+    color: var(--text-secondary);
+  }
+
+  .speed-control select {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    color: var(--text-primary);
+    padding: 4px 8px;
+    border-radius: 4px;
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+  }
+
+  /* Main Layout */
+  .main {
+    padding: 16px 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  /* Top Stats Row */
+  .stats-row {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 12px;
+  }
+
+  .stat-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px 20px;
+    transition: border-color 0.2s;
+  }
+
+  .stat-card:hover { border-color: var(--border-light); }
+
+  .stat-label {
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--text-muted);
+    margin-bottom: 8px;
+    font-weight: 600;
+  }
+
+  .stat-value {
+    font-family: var(--font-mono);
+    font-size: 1.5rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+  }
+
+  .stat-sub {
+    font-size: 0.75rem;
+    margin-top: 4px;
+    font-family: var(--font-mono);
+  }
+
+  .positive { color: var(--green); }
+  .negative { color: var(--red); }
+  .neutral { color: var(--text-secondary); }
+
+  /* Grid Layout */
+  .grid-2col {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+  }
+
+  .grid-3col {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 16px;
+  }
+
+  /* Panels */
+  .panel {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+  }
+
+  .panel-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--border);
+    background: rgba(255,255,255,0.01);
+  }
+
+  .panel-title {
+    font-size: 0.8rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--text-secondary);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .panel-title .icon {
+    font-size: 14px;
+  }
+
+  .panel-badge {
+    font-size: 0.7rem;
+    padding: 2px 8px;
+    border-radius: 10px;
+    font-family: var(--font-mono);
+    font-weight: 600;
+  }
+
+  .panel-body {
+    padding: 0;
+    max-height: 340px;
+    overflow-y: auto;
+  }
+
+  .panel-body::-webkit-scrollbar { width: 4px; }
+  .panel-body::-webkit-scrollbar-track { background: transparent; }
+  .panel-body::-webkit-scrollbar-thumb { background: var(--border-light); border-radius: 2px; }
+
+  /* Positions Table */
+  .positions-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.8rem;
+  }
+
+  .positions-table th {
+    padding: 8px 12px;
+    text-align: left;
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--text-muted);
+    font-weight: 600;
+    background: rgba(255,255,255,0.02);
+    border-bottom: 1px solid var(--border);
+    position: sticky;
+    top: 0;
+  }
+
+  .positions-table td {
+    padding: 10px 12px;
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    border-bottom: 1px solid rgba(30, 42, 66, 0.5);
+  }
+
+  .positions-table tr:hover td { background: rgba(255,255,255,0.02); }
+
+  .ticker-cell {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .ticker-badge {
+    background: var(--accent-dim);
+    color: var(--accent);
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-weight: 700;
+    font-size: 0.75rem;
+  }
+
+  .side-badge {
+    padding: 2px 6px;
+    border-radius: 3px;
+    font-size: 0.7rem;
+    font-weight: 700;
+  }
+
+  .side-badge.long { background: var(--green-dim); color: var(--green); }
+  .side-badge.short { background: var(--red-dim); color: var(--red); }
+
+  /* Trade Log */
+  .trade-log {
+    padding: 0;
+  }
+
+  .trade-entry {
+    display: grid;
+    grid-template-columns: 80px 70px 60px 1fr 100px 80px;
+    align-items: center;
+    padding: 8px 16px;
+    border-bottom: 1px solid rgba(30, 42, 66, 0.5);
+    font-size: 0.78rem;
+    gap: 8px;
+  }
+
+  .trade-entry:hover { background: rgba(255,255,255,0.02); }
+
+  .trade-time {
+    font-family: var(--font-mono);
+    color: var(--text-muted);
+    font-size: 0.72rem;
+  }
+
+  .trade-ticker {
+    font-family: var(--font-mono);
+    font-weight: 700;
+    color: var(--accent);
+  }
+
+  .trade-side {
+    font-family: var(--font-mono);
+    font-weight: 600;
+    font-size: 0.72rem;
+  }
+
+  .trade-detail {
+    color: var(--text-secondary);
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+  }
+
+  .trade-price {
+    font-family: var(--font-mono);
+    text-align: right;
+  }
+
+  .trade-pnl {
+    font-family: var(--font-mono);
+    text-align: right;
+    font-weight: 600;
+  }
+
+  /* Indicators */
+  .indicators-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1px;
+    background: var(--border);
+  }
+
+  .indicator-cell {
+    background: var(--bg-card);
+    padding: 14px 16px;
+  }
+
+  .indicator-name {
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--text-muted);
+    margin-bottom: 6px;
+    font-weight: 600;
+  }
+
+  .indicator-value {
+    font-family: var(--font-mono);
+    font-size: 1.1rem;
+    font-weight: 700;
+  }
+
+  .indicator-signal {
+    font-size: 0.7rem;
+    margin-top: 4px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+
+  .signal-bullish { color: var(--green); }
+  .signal-bearish { color: var(--red); }
+  .signal-neutral { color: var(--yellow); }
+
+  /* P&L Chart Area */
+  .pnl-chart-area {
+    padding: 16px;
+    height: 200px;
+    position: relative;
+  }
+
+  .pnl-chart-area canvas {
+    width: 100% !important;
+    height: 100% !important;
+  }
+
+  /* Agents Panel */
+  .agents-list {
+    padding: 12px 16px;
+  }
+
+  .agent-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 12px;
+    border-radius: 6px;
+    margin-bottom: 6px;
+    background: rgba(255,255,255,0.02);
+    border: 1px solid var(--border);
+  }
+
+  .agent-info {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .agent-icon {
+    width: 28px;
+    height: 28px;
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+  }
+
+  .agent-name {
+    font-size: 0.82rem;
+    font-weight: 600;
+  }
+
+  .agent-desc {
+    font-size: 0.7rem;
+    color: var(--text-muted);
+  }
+
+  .agent-status {
+    font-size: 0.7rem;
+    padding: 3px 8px;
+    border-radius: 10px;
+    font-weight: 600;
+  }
+
+  .agent-status.active { background: var(--green-dim); color: var(--green); }
+  .agent-status.standby { background: var(--yellow-dim); color: var(--yellow); }
+  .agent-status.off { background: rgba(85, 102, 128, 0.2); color: var(--text-muted); }
+
+  /* Empty State */
+  .empty-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 40px 20px;
+    color: var(--text-muted);
+    font-size: 0.85rem;
+    text-align: center;
+    gap: 8px;
+  }
+
+  .empty-state .icon { font-size: 24px; opacity: 0.5; }
+
+  /* Module Slots */
+  .module-slot {
+    border: 1px dashed var(--border-light);
+    border-radius: 10px;
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 120px;
+    color: var(--text-muted);
+    font-size: 0.8rem;
+    text-align: center;
+    gap: 6px;
+    background: rgba(255,255,255,0.01);
+  }
+
+  .module-slot .icon { font-size: 20px; opacity: 0.4; }
+
+  /* Footer */
+  .footer {
+    padding: 10px 24px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 0.72rem;
+    color: var(--text-muted);
+    font-family: var(--font-mono);
+  }
+
+  /* Responsive */
+  @media (max-width: 1200px) {
+    .stats-row { grid-template-columns: repeat(3, 1fr); }
+    .grid-2col { grid-template-columns: 1fr; }
+    .grid-3col { grid-template-columns: 1fr; }
+  }
+
+  /* Animations */
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(4px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .fade-in { animation: fadeIn 0.3s ease-out; }
+
+  @keyframes flashGreen {
+    0% { background: rgba(34, 197, 94, 0.15); }
+    100% { background: transparent; }
+  }
+
+  @keyframes flashRed {
+    0% { background: rgba(239, 68, 68, 0.15); }
+    100% { background: transparent; }
+  }
+
+  .flash-green { animation: flashGreen 0.6s ease-out; }
+  .flash-red { animation: flashRed 0.6s ease-out; }
+
+  /* API Configuration */
+  .api-config-panel {
+    padding: 16px;
+  }
+
+  .api-config-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+  }
+
+  .api-config-card {
+    background: var(--bg-primary);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+  }
+
+  .api-config-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 12px;
+  }
+
+  .api-config-title {
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: var(--text-primary);
+  }
+
+  .api-status {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.72rem;
+    font-weight: 600;
+  }
+
+  .api-status.connected { color: var(--green); }
+  .api-status.disconnected { color: var(--red); }
+  .api-status.testing { color: var(--yellow); }
+
+  .api-status-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: currentColor;
+  }
+
+  .api-status.connected .api-status-dot { animation: pulse 2s infinite; }
+
+  .api-input-group {
+    margin-bottom: 12px;
+  }
+
+  .api-input-label {
+    font-size: 0.72rem;
+    color: var(--text-secondary);
+    margin-bottom: 4px;
+    display: block;
+  }
+
+  .api-input {
+    width: 100%;
+    padding: 8px 12px;
+    background: var(--bg-secondary);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    color: var(--text-primary);
+    font-family: var(--font-mono);
+    font-size: 0.8rem;
+  }
+
+  .api-input:focus {
+    outline: none;
+    border-color: var(--accent);
+  }
+
+  .api-btn {
+    width: 100%;
+    padding: 8px 16px;
+    background: var(--accent);
+    color: white;
+    border: none;
+    border-radius: 6px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .api-btn:hover { background: #2563eb; }
+  .api-btn:disabled { background: var(--border); cursor: not-allowed; }
+
+  .api-info {
+    font-size: 0.72rem;
+    color: var(--text-muted);
+    margin-top: 8px;
+  }
+
+  .data-source-toggle {
+    display: flex;
+    gap: 8px;
+    margin-top: 12px;
+  }
+
+  .data-source-btn {
+    flex: 1;
+    padding: 6px 12px;
+    background: var(--bg-secondary);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    color: var(--text-secondary);
+    font-size: 0.75rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .data-source-btn.active {
+    background: var(--accent-dim);
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  /* Tab Navigation */
+  .tab-nav {
+    display: flex;
+    gap: 2px;
+    padding: 0 24px;
+    background: var(--bg-secondary);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .tab-btn {
+    padding: 12px 24px;
+    background: transparent;
+    border: none;
+    color: var(--text-secondary);
+    font-size: 0.85rem;
+    font-weight: 600;
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    transition: all 0.2s;
+    font-family: var(--font-sans);
+  }
+
+  .tab-btn:hover { color: var(--text-primary); }
+  .tab-btn.active {
+    color: var(--accent);
+    border-bottom-color: var(--accent);
+  }
+
+  .tab-content { display: none; }
+  .tab-content.active { display: block; }
+
+  /* Backtest Specific Styles */
+  .backtest-config {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 16px;
+    padding: 20px;
+  }
+
+  .config-group {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .config-label {
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--text-muted);
+    font-weight: 600;
+  }
+
+  .config-input, .config-select {
+    background: var(--bg-primary);
+    border: 1px solid var(--border);
+    color: var(--text-primary);
+    padding: 8px 12px;
+    border-radius: 6px;
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+  }
+
+  .config-input:focus, .config-select:focus {
+    outline: none;
+    border-color: var(--accent);
+  }
+
+  .btn-run-backtest {
+    padding: 10px 24px;
+    background: var(--accent);
+    color: white;
+    border: none;
+    border-radius: 6px;
+    font-size: 0.9rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.2s;
+    font-family: var(--font-sans);
+  }
+
+  .btn-run-backtest:hover { background: #2563eb; }
+  .btn-run-backtest:disabled {
+    background: var(--border);
+    cursor: not-allowed;
+    opacity: 0.6;
+  }
+
+  .metrics-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 12px;
+    padding: 20px;
+  }
+
+  .metric-card {
+    background: var(--bg-primary);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+  }
+
+  .metric-label {
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--text-muted);
+    margin-bottom: 6px;
+    font-weight: 600;
+  }
+
+  .metric-value {
+    font-family: var(--font-mono);
+    font-size: 1.3rem;
+    font-weight: 700;
+  }
+
+  .backtest-chart-area {
+    padding: 20px;
+    height: 300px;
+    position: relative;
+  }
+
+  .backtest-chart-area canvas {
+    width: 100% !important;
+    height: 100% !important;
+  }
+
+  .backtest-trades-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.8rem;
+  }
+
+  .backtest-trades-table th {
+    padding: 10px 12px;
+    text-align: left;
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--text-muted);
+    font-weight: 600;
+    background: rgba(255,255,255,0.02);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .backtest-trades-table td {
+    padding: 10px 12px;
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    border-bottom: 1px solid rgba(30, 42, 66, 0.5);
+  }
+
+  .backtest-trades-table tr:hover td { background: rgba(255,255,255,0.02); }
+
+  .loading-spinner {
+    display: inline-block;
+    width: 16px;
+    height: 16px;
+    border: 2px solid rgba(255,255,255,0.3);
+    border-radius: 50%;
+    border-top-color: var(--accent);
+    animation: spin 0.8s ease-in-out infinite;
+    margin-right: 8px;
+  }
+
+  @keyframes spin {
+    to { transform: rotate(360deg); }
+  }
+
+  /* CASCADENCE Styles */
+  .cascade-pipeline {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 16px;
+  }
+
+  .cascade-stage {
+    background: var(--bg-primary);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px 16px;
+    position: relative;
+    transition: all 0.3s;
+  }
+
+  .cascade-stage:hover {
+    border-color: var(--accent);
+    background: rgba(59, 130, 246, 0.05);
+  }
+
+  .cascade-stage-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 8px;
+  }
+
+  .cascade-stage-name {
+    font-size: 0.75rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--accent);
+  }
+
+  .cascade-stage-confidence {
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    padding: 2px 8px;
+    border-radius: 4px;
+    background: var(--accent-dim);
+    color: var(--accent);
+  }
+
+  .cascade-stage-state {
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    color: var(--text-primary);
+    margin-bottom: 4px;
+  }
+
+  .cascade-stage-detail {
+    font-size: 0.72rem;
+    color: var(--text-muted);
+  }
+
+  .cascade-arrow {
+    text-align: center;
+    color: var(--text-muted);
+    font-size: 1.2rem;
+    padding: 4px 0;
+  }
+
+  .market-state-card {
+    background: linear-gradient(135deg, var(--bg-primary), var(--bg-card));
+    border: 2px solid var(--accent);
+    border-radius: 10px;
+    padding: 20px;
+    margin: 16px;
+  }
+
+  .market-state-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 16px;
+  }
+
+  .market-state-title {
+    font-size: 0.9rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--accent);
+  }
+
+  .market-state-regime {
+    font-family: var(--font-mono);
+    font-size: 1.1rem;
+    font-weight: 700;
+    color: var(--text-primary);
+  }
+
+  .market-state-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+
+  .market-state-item {
+    background: var(--bg-primary);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 10px;
+  }
+
+  .market-state-item-label {
+    font-size: 0.65rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--text-muted);
+    margin-bottom: 4px;
+  }
+
+  .market-state-item-value {
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    color: var(--text-primary);
+  }
+
+  .market-state-hypothesis {
+    background: var(--bg-primary);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 12px;
+    margin-top: 12px;
+  }
+
+  .market-state-hypothesis-label {
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--text-muted);
+    margin-bottom: 6px;
+  }
+
+  .market-state-hypothesis-text {
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    color: var(--green);
+  }
+
+  .epistemic-badge {
+    display: inline-block;
+    padding: 2px 6px;
+    border-radius: 3px;
+    font-size: 0.65rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    margin-left: 8px;
+  }
+
+  .epistemic-badge.observation { background: rgba(34, 197, 94, 0.2); color: var(--green); }
+  .epistemic-badge.interpretation { background: rgba(59, 130, 246, 0.2); color: var(--accent); }
+  .epistemic-badge.decision { background: rgba(168, 85, 247, 0.2); color: var(--purple); }
+  .epistemic-badge.outcome { background: rgba(234, 179, 8, 0.2); color: var(--yellow); }
+
+  /* Syndetic Bonds */
+  .bonds-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    padding: 16px;
+  }
+
+  .bond-card {
+    background: var(--bg-primary);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px;
+    transition: all 0.3s;
+  }
+
+  .bond-card.active {
+    border-color: var(--purple);
+    background: rgba(168, 85, 247, 0.05);
+    box-shadow: 0 0 12px rgba(168, 85, 247, 0.15);
+  }
+
+  .bond-card.dormant { opacity: 0.5; }
+
+  .bond-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 6px;
+  }
+
+  .bond-id {
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    font-weight: 700;
+    color: var(--purple);
+  }
+
+  .bond-status {
+    font-size: 0.65rem;
+    padding: 2px 6px;
+    border-radius: 3px;
+    font-weight: 700;
+    text-transform: uppercase;
+  }
+
+  .bond-status.active { background: var(--purple); color: white; }
+  .bond-status.dormant { background: var(--border); color: var(--text-muted); }
+
+  .bond-name {
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--text-primary);
+    margin-bottom: 4px;
+  }
+
+  .bond-detail {
+    font-size: 0.7rem;
+    color: var(--text-muted);
+    font-family: var(--font-mono);
+  }
+
+  /* Discontinuity State Machine */
+  .discontinuity-panel {
+    padding: 16px;
+  }
+
+  .discontinuity-state {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+
+  .disc-state-node {
+    padding: 8px 16px;
+    border-radius: 6px;
+    font-size: 0.75rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    border: 2px solid var(--border);
+    color: var(--text-muted);
+    transition: all 0.3s;
+  }
+
+  .disc-state-node.active {
+    border-color: var(--red);
+    color: var(--red);
+    background: var(--red-dim);
+    box-shadow: 0 0 12px rgba(239, 68, 68, 0.3);
+  }
+
+  .disc-state-node.passed {
+    border-color: var(--yellow);
+    color: var(--yellow);
+    background: var(--yellow-dim);
+  }
+
+  .disc-arrow {
+    color: var(--text-muted);
+    font-size: 1rem;
+  }
+
+  .disc-metrics {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+  }
+
+  .disc-metric {
+    background: var(--bg-primary);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 10px;
+    text-align: center;
+  }
+
+  .disc-metric-label {
+    font-size: 0.65rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--text-muted);
+    margin-bottom: 4px;
+  }
+
+  .disc-metric-value {
+    font-family: var(--font-mono);
+    font-size: 0.9rem;
+    font-weight: 700;
+  }
+
+  /* Domain Agents */
+  .domain-agents-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    gap: 8px;
+    padding: 16px;
+  }
+
+  .domain-agent-card {
+    background: var(--bg-primary);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 10px;
+    text-align: center;
+    transition: all 0.2s;
+  }
+
+  .domain-agent-card:hover {
+    border-color: var(--accent);
+  }
+
+  .domain-agent-icon {
+    font-size: 1.2rem;
+    margin-bottom: 4px;
+  }
+
+  .domain-agent-name {
+    font-size: 0.7rem;
+    font-weight: 600;
+    color: var(--text-secondary);
+    margin-bottom: 2px;
+  }
+
+  .domain-agent-state {
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    color: var(--text-muted);
+  }
+
+  /* Contradiction Panel */
+  .contradiction-list {
+    padding: 16px;
+  }
+
+  .contradiction-item {
+    background: var(--bg-primary);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--yellow);
+    border-radius: 6px;
+    padding: 10px 12px;
+    margin-bottom: 8px;
+  }
+
+  .contradiction-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 4px;
+  }
+
+  .contradiction-label {
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: var(--yellow);
+  }
+
+  .contradiction-severity {
+    font-size: 0.65rem;
+    padding: 2px 6px;
+    border-radius: 3px;
+    font-weight: 700;
+  }
+
+  .contradiction-severity.high { background: var(--red-dim); color: var(--red); }
+  .contradiction-severity.medium { background: var(--yellow-dim); color: var(--yellow); }
+  .contradiction-severity.low { background: rgba(85,102,128,0.2); color: var(--text-muted); }
+
+  .contradiction-detail {
+    font-size: 0.72rem;
+    color: var(--text-secondary);
+    font-family: var(--font-mono);
+  }
+</style>
+</head>
+<body>
+
+<!-- Header -->
+<header class="header">
+  <div class="header-left">
+    <div class="logo">
+      <div class="logo-icon">⚡</div>
+      <span>SimTrader</span>
+    </div>
+    <div class="status-badge live">
+      <div class="pulse"></div>
+      <span>Sim Live</span>
+    </div>
+  </div>
+  <div class="header-right">
+    <div class="market-status" id="marketStatus">NYSE: CLOSED</div>
+    <div class="clock" id="clock">--:--:-- ET</div>
+  </div>
+</header>
+
+<!-- Tab Navigation -->
+<div class="tab-nav">
+  <button class="tab-btn active" onclick="switchTab('live')">Live Trading</button>
+  <button class="tab-btn" onclick="switchTab('backtest')">Backtest</button>
+  <button class="tab-btn" onclick="switchTab('api')">API Config</button>
+</div>
+
+<!-- Live Trading Tab -->
+<div id="tab-live" class="tab-content active">
+
+<!-- Controls -->
+<div class="controls-bar">
+  <div class="controls-left">
+    <button class="btn success" id="btnStart" onclick="Engine.start()">▶ Start</button>
+    <button class="btn danger" id="btnStop" onclick="Engine.stop()">■ Stop</button>
+    <button class="btn" onclick="Engine.reset()">↺ Reset</button>
+    <div class="speed-control">
+      <span>Speed:</span>
+      <select id="speedSelect" onchange="Engine.setSpeed(this.value)">
+        <option value="2000">0.5x</option>
+        <option value="1000" selected>1x</option>
+        <option value="500">2x</option>
+        <option value="200">5x</option>
+        <option value="50">20x</option>
+      </select>
+    </div>
+  </div>
+  <div style="display:flex;gap:8px;">
+    <button class="btn" onclick="Engine.manualTrade('BUY')">+ Buy</button>
+    <button class="btn" onclick="Engine.manualTrade('SELL')">+ Sell</button>
+  </div>
+</div>
+
+<!-- Main Content -->
+<main class="main">
+
+  <!-- Stats Row -->
+  <div class="stats-row">
+    <div class="stat-card">
+      <div class="stat-label">Portfolio Value</div>
+      <div class="stat-value" id="statPortfolio">$100,000.00</div>
+      <div class="stat-sub neutral" id="statPortfolioSub">Starting capital</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Cash Available</div>
+      <div class="stat-value" id="statCash">$100,000.00</div>
+      <div class="stat-sub neutral" id="statCashSub">100% of portfolio</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Day P&L</div>
+      <div class="stat-value neutral" id="statPnl">$0.00</div>
+      <div class="stat-sub neutral" id="statPnlSub">0.00%</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Open Positions</div>
+      <div class="stat-value" id="statPositions">0</div>
+      <div class="stat-sub neutral" id="statPositionsSub">No open positions</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Trades Today</div>
+      <div class="stat-value" id="statTrades">0</div>
+      <div class="stat-sub neutral" id="statTradesSub">0 wins · 0 losses</div>
+    </div>
+  </div>
+
+  <!-- Row 2: Indicators + Positions -->
+  <div class="grid-2col">
+    <!-- Market Indicators -->
+    <div class="panel">
+      <div class="panel-header">
+        <div class="panel-title"><span class="icon">📊</span> Market Indicators</div>
+        <div class="panel-badge neutral" id="indicatorCount">0 active</div>
+      </div>
+      <div class="panel-body" style="max-height:none;">
+        <div class="indicators-grid" id="indicatorsGrid">
+          <div class="indicator-cell">
+            <div class="indicator-name">S&P 500</div>
+            <div class="indicator-value" id="indSPY">--</div>
+            <div class="indicator-signal signal-neutral" id="indSPYSig">WAITING</div>
+          </div>
+          <div class="indicator-cell">
+            <div class="indicator-name">NASDAQ 100</div>
+            <div class="indicator-value" id="indQQQ">--</div>
+            <div class="indicator-signal signal-neutral" id="indQQQSig">WAITING</div>
+          </div>
+          <div class="indicator-cell">
+            <div class="indicator-name">VIX (Volatility)</div>
+            <div class="indicator-value" id="indVIX">--</div>
+            <div class="indicator-signal signal-neutral" id="indVIXSig">WAITING</div>
+          </div>
+          <div class="indicator-cell">
+            <div class="indicator-name">10Y Treasury</div>
+            <div class="indicator-value" id="indTLT">--</div>
+            <div class="indicator-signal signal-neutral" id="indTLTSig">WAITING</div>
+          </div>
+          <div class="indicator-cell">
+            <div class="indicator-name">RSI (SPY)</div>
+            <div class="indicator-value" id="indRSI">--</div>
+            <div class="indicator-signal signal-neutral" id="indRSISig">WAITING</div>
+          </div>
+          <div class="indicator-cell">
+            <div class="indicator-name">Fear & Greed</div>
+            <div class="indicator-value" id="indFG">--</div>
+            <div class="indicator-signal signal-neutral" id="indFGSig">WAITING</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Open Positions -->
+    <div class="panel">
+      <div class="panel-header">
+        <div class="panel-title"><span class="icon">📋</span> Open Positions</div>
+        <div class="panel-badge neutral" id="posCount">0 open</div>
+      </div>
+      <div class="panel-body" id="positionsBody">
+        <div class="empty-state">
+          <div class="icon">📭</div>
+          <div>No open positions</div>
+          <div style="font-size:0.72rem;">Start the engine or place a manual trade</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Row 3: Trade Log + P&L Chart -->
+  <div class="grid-2col">
+    <!-- Trade Log -->
+    <div class="panel">
+      <div class="panel-header">
+        <div class="panel-title"><span class="icon">📜</span> Trade Log</div>
+        <div class="panel-badge neutral" id="tradeCount">0 trades</div>
+      </div>
+      <div class="panel-body trade-log" id="tradeLogBody">
+        <div class="empty-state">
+          <div class="icon">📝</div>
+          <div>No trades yet</div>
+          <div style="font-size:0.72rem;">Trades will appear here as the bot operates</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- P&L Chart -->
+    <div class="panel">
+      <div class="panel-header">
+        <div class="panel-title"><span class="icon">📈</span> Intraday P&L</div>
+        <div class="panel-badge neutral" id="pnlChartBadge">Market Open → Close</div>
+      </div>
+      <div class="panel-body">
+        <div class="pnl-chart-area">
+          <canvas id="pnlChart"></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Row 4: CASCADENCE Cognitive Architecture -->
+  <div class="grid-2col">
+    <!-- CASCADENCE Pipeline -->
+    <div class="panel">
+      <div class="panel-header">
+        <div class="panel-title"><span class="icon">🧬</span> CASCADENCE Pipeline</div>
+        <div class="panel-badge neutral" id="cascadeStatus">9 stages</div>
+      </div>
+      <div class="panel-body" style="max-height:500px;">
+        <div class="cascade-pipeline" id="cascadePipeline">
+          <!-- Populated by JavaScript -->
+        </div>
+      </div>
+    </div>
+
+    <!-- Market State -->
+    <div class="panel">
+      <div class="panel-header">
+        <div class="panel-title"><span class="icon">🎯</span> Market State <span class="epistemic-badge interpretation">Synthesis</span></div>
+        <div class="panel-badge neutral" id="marketStateBadge">Active</div>
+      </div>
+      <div class="panel-body" style="max-height:500px;">
+        <div class="market-state-card" id="marketStateCard">
+          <!-- Populated by JavaScript -->
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Row 4b: Syndetic Bonds & Discontinuity -->
+  <div class="grid-2col">
+    <!-- Syndetic Bonds -->
+    <div class="panel">
+      <div class="panel-header">
+        <div class="panel-title"><span class="icon">🔗</span> Syndetic Bonds</div>
+        <div class="panel-badge neutral" id="bondsCount">0 active</div>
+      </div>
+      <div class="panel-body" style="max-height:400px;">
+        <div class="bonds-grid" id="bondsGrid">
+          <!-- Populated by JavaScript -->
+        </div>
+      </div>
+    </div>
+
+    <!-- Discontinuity State Machine -->
+    <div class="panel">
+      <div class="panel-header">
+        <div class="panel-title"><span class="icon">⚠️</span> Discontinuity Detection</div>
+        <div class="panel-badge neutral" id="discStateBadge">DORMANT</div>
+      </div>
+      <div class="panel-body" style="max-height:400px;">
+        <div class="discontinuity-panel" id="discontinuityPanel">
+          <!-- Populated by JavaScript -->
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Row 4c: Contradictions & Domain Agents -->
+  <div class="grid-2col">
+    <!-- Contradictions -->
+    <div class="panel">
+      <div class="panel-header">
+        <div class="panel-title"><span class="icon">⚡</span> Contradictions</div>
+        <div class="panel-badge neutral" id="contradictionsCount">0 detected</div>
+      </div>
+      <div class="panel-body" style="max-height:300px;">
+        <div class="contradiction-list" id="contradictionList">
+          <!-- Populated by JavaScript -->
+        </div>
+      </div>
+    </div>
+
+    <!-- Domain Agents -->
+    <div class="panel">
+      <div class="panel-header">
+        <div class="panel-title"><span class="icon">🤖</span> Domain Agents</div>
+        <div class="panel-badge neutral" id="agentsCount">15 active</div>
+      </div>
+      <div class="panel-body" style="max-height:300px;">
+        <div class="domain-agents-grid" id="domainAgentsGrid">
+          <!-- Populated by JavaScript -->
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Row 5: Agents + Module Slots -->
+  <div class="grid-3col">
+    <!-- Agents -->
+    <div class="panel">
+      <div class="panel-header">
+        <div class="panel-title"><span class="icon">🤖</span> Agents</div>
+        <div class="panel-badge neutral" id="agentCount">1 registered</div>
+      </div>
+      <div class="panel-body agents-list" id="agentsList">
+        <div class="agent-item">
+          <div class="agent-info">
+            <div class="agent-icon" style="background:var(--accent-dim);color:var(--accent);">🧠</div>
+            <div>
+              <div class="agent-name">Core Engine</div>
+              <div class="agent-desc">Basic random walker</div>
+            </div>
+          </div>
+          <div class="agent-status active">Active</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Module Slot 1 -->
+    <div class="panel">
+      <div class="panel-header">
+        <div class="panel-title"><span class="icon">🔌</span> Strategy Module</div>
+      </div>
+      <div class="panel-body" style="padding:16px;">
+        <div class="module-slot">
+          <div class="icon">➕</div>
+          <div>No strategy loaded</div>
+          <div style="font-size:0.72rem;color:var(--text-muted);">Slot ready for momentum, mean-reversion, or custom strategy</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Module Slot 2 -->
+    <div class="panel">
+      <div class="panel-header">
+        <div class="panel-title"><span class="icon">🔌</span> Risk Module</div>
+      </div>
+      <div class="panel-body" style="padding:16px;">
+        <div class="module-slot">
+          <div class="icon">➕</div>
+          <div>No risk module loaded</div>
+          <div style="font-size:0.72rem;color:var(--text-muted);">Slot ready for stop-loss, position sizing, or drawdown control</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</main>
+
+<!-- Footer -->
+<footer class="footer">
+  <div>SimTrader v0.1.0 · Simulation Mode · Not real trades</div>
+  <div id="footerStats">Tick: 0 · Uptime: 00:00:00</div>
+</footer>
+
+</div><!-- End Live Trading Tab -->
+
+<!-- Backtest Tab -->
+<div id="tab-backtest" class="tab-content">
+
+  <!-- Backtest Configuration -->
+  <div class="panel" style="margin:16px 24px;">
+    <div class="panel-header">
+      <div class="panel-title"><span class="icon">⚙️</span> Backtest Configuration</div>
+    </div>
+    <div class="backtest-config">
+      <div class="config-group">
+        <label class="config-label">Ticker Symbol</label>
+        <select class="config-select" id="btTicker">
+          <option value="AAPL">AAPL - Apple</option>
+          <option value="MSFT">MSFT - Microsoft</option>
+          <option value="NVDA">NVDA - NVIDIA</option>
+          <option value="TSLA">TSLA - Tesla</option>
+          <option value="AMZN">AMZN - Amazon</option>
+          <option value="META">META - Meta</option>
+          <option value="SPY">SPY - S&P 500 ETF</option>
+        </select>
+      </div>
+      <div class="config-group">
+        <label class="config-label">Strategy</label>
+        <select class="config-select" id="btStrategy">
+          <option value="ma_crossover">Moving Average Crossover</option>
+          <option value="rsi">RSI Overbought/Oversold</option>
+          <option value="mean_reversion">Mean Reversion</option>
+        </select>
+      </div>
+      <div class="config-group">
+        <label class="config-label">Days to Backtest</label>
+        <input type="number" class="config-input" id="btDays" value="90" min="30" max="365">
+      </div>
+      <div class="config-group">
+        <label class="config-label">Initial Capital</label>
+        <input type="number" class="config-input" id="btCapital" value="100000" min="1000" step="1000">
+      </div>
+      <div class="config-group" style="justify-content:flex-end;">
+        <button class="btn-run-backtest" id="btnRunBacktest" onclick="BacktestModule.run()">
+          Run Backtest
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Backtest Results (hidden until run) -->
+  <div id="backtestResults" style="display:none;">
+
+    <!-- Performance Metrics -->
+    <div class="metrics-grid">
+      <div class="metric-card">
+        <div class="metric-label">Total Return</div>
+        <div class="metric-value" id="btTotalReturn">--</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-label">Sharpe Ratio</div>
+        <div class="metric-value" id="btSharpe">--</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-label">Max Drawdown</div>
+        <div class="metric-value" id="btMaxDrawdown">--</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-label">Win Rate</div>
+        <div class="metric-value" id="btWinRate">--</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-label">Total Trades</div>
+        <div class="metric-value" id="btTotalTrades">--</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-label">Final Value</div>
+        <div class="metric-value" id="btFinalValue">--</div>
+      </div>
+    </div>
+
+    <!-- Equity Curve -->
+    <div class="panel" style="margin:0 24px 16px;">
+      <div class="panel-header">
+        <div class="panel-title"><span class="icon">📈</span> Equity Curve</div>
+        <div class="panel-badge neutral" id="btEquityBadge">Backtest Period</div>
+      </div>
+      <div class="panel-body" style="max-height:none;">
+        <div class="backtest-chart-area">
+          <canvas id="btEquityChart"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <!-- Trade Log -->
+    <div class="panel" style="margin:0 24px 16px;">
+      <div class="panel-header">
+        <div class="panel-title"><span class="icon">📜</span> Backtest Trades</div>
+        <div class="panel-badge neutral" id="btTradeCount">0 trades</div>
+      </div>
+      <div class="panel-body" style="max-height:400px;">
+        <table class="backtest-trades-table">
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Action</th>
+              <th>Price</th>
+              <th>Shares</th>
+              <th>Value</th>
+              <th>P&L</th>
+            </tr>
+          </thead>
+          <tbody id="btTradesBody">
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+  </div>
+
+</div><!-- End Backtest Tab -->
+
+<!-- API Configuration Tab -->
+<div id="tab-api" class="tab-content">
+  <div class="main">
+    <div class="panel">
+      <div class="panel-header">
+        <div class="panel-title"><span class="icon">🔑</span> API Configuration</div>
+        <div class="panel-badge neutral" id="apiStatusBadge">Not Connected</div>
+      </div>
+      <div class="panel-body" style="max-height:none;">
+        <div class="api-config-panel">
+          <div class="api-config-grid">
+            <!-- Polygon.io Config -->
+            <div class="api-config-card">
+              <div class="api-config-header">
+                <div class="api-config-title">Polygon.io</div>
+                <div class="api-status disconnected" id="polygonStatus">
+                  <div class="api-status-dot"></div>
+                  <span>Disconnected</span>
+                </div>
+              </div>
+              <div class="api-input-group">
+                <label class="api-input-label">API Key</label>
+                <input type="password" class="api-input" id="polygonKey" placeholder="Enter Polygon.io API Key">
+              </div>
+              <div class="api-input-group">
+                <label class="api-input-label">Data Source</label>
+                <select class="api-input" id="polygonSource">
+                  <option value="stocks">Stocks (US Equities)</option>
+                  <option value="crypto">Crypto</option>
+                  <option value="forex">Forex</option>
+                </select>
+              </div>
+              <button class="api-btn" onclick="APIManager.connectPolygon()">Connect Polygon.io</button>
+              <div class="api-info">
+                <div>Free tier: 5 calls/min, 500 calls/day</div>
+                <div>Real-time stocks, options, forex, crypto</div>
+                <div style="margin-top:4px;"><a href="https://polygon.io/dashboard/api-keys" target="_blank" style="color:var(--accent);text-decoration:none;">Get API Key →</a></div>
+              </div>
+            </div>
+
+            <!-- CoinGecko Config -->
+            <div class="api-config-card">
+              <div class="api-config-header">
+                <div class="api-config-title">CoinGecko</div>
+                <div class="api-status disconnected" id="coingeckoStatus">
+                  <div class="api-status-dot"></div>
+                  <span>Disconnected</span>
+                </div>
+              </div>
+              <div class="api-input-group">
+                <label class="api-input-label">API Key (Optional)</label>
+                <input type="password" class="api-input" id="coingeckoKey" placeholder="Leave empty for free tier">
+              </div>
+              <div class="api-input-group">
+                <label class="api-input-label">Crypto Pairs</label>
+                <select class="api-input" id="coingeckoPairs" multiple size="3">
+                  <option value="bitcoin" selected>Bitcoin (BTC)</option>
+                  <option value="ethereum" selected>Ethereum (ETH)</option>
+                  <option value="solana">Solana (SOL)</option>
+                  <option value="cardano">Cardano (ADA)</option>
+                  <option value="polkadot">Polkadot (DOT)</option>
+                </select>
+              </div>
+              <button class="api-btn" onclick="APIManager.connectCoinGecko()">Connect CoinGecko</button>
+              <div class="api-info">
+                <div>Free tier: No API key required</div>
+                <div>10,000+ cryptocurrencies</div>
+                <div style="margin-top:4px;"><a href="https://www.coingecko.com/en/api" target="_blank" style="color:var(--accent);text-decoration:none;">API Documentation →</a></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Data Source Toggle -->
+          <div style="margin-top:24px;">
+            <div class="panel-title" style="margin-bottom:12px;"><span class="icon">📊</span> Active Data Source</div>
+            <div class="data-source-toggle">
+              <button class="data-source-btn active" id="dataSourceMock" onclick="APIManager.setDataSource('mock')">Mock Data</button>
+              <button class="data-source-btn" id="dataSourcePolygon" onclick="APIManager.setDataSource('polygon')">Polygon.io</button>
+              <button class="data-source-btn" id="dataSourceCoinGecko" onclick="APIManager.setDataSource('coingecko')">CoinGecko</button>
+              <button class="data-source-btn" id="dataSourceHybrid" onclick="APIManager.setDataSource('hybrid')">Hybrid (Both)</button>
+            </div>
+            <div class="api-info" style="margin-top:12px;">
+              <strong>Mock Data:</strong> Simulated market data (default)<br>
+              <strong>Polygon.io:</strong> Real-time US stocks, forex, crypto<br>
+              <strong>CoinGecko:</strong> Real-time cryptocurrency data<br>
+              <strong>Hybrid:</strong> Polygon for stocks/forex, CoinGecko for crypto
+            </div>
+          </div>
+
+          <!-- Connection Log -->
+          <div style="margin-top:24px;">
+            <div class="panel-title" style="margin-bottom:12px;"><span class="icon">📝</span> Connection Log</div>
+            <div style="background:var(--bg-primary);border:1px solid var(--border);border-radius:6px;padding:12px;max-height:200px;overflow-y:auto;font-family:var(--font-mono);font-size:0.75rem;" id="connectionLog">
+              <div style="color:var(--text-muted);">No connections established yet</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div><!-- End API Config Tab -->
+
+<script>
+// ============================================================
+// MODULE: EventBus — decoupled communication between modules
+// ============================================================
+const EventBus = (() => {
+  const listeners = {};
+  return {
+    on(event, fn) {
+      if (!listeners[event]) listeners[event] = [];
+      listeners[event].push(fn);
+    },
+    emit(event, data) {
+      (listeners[event] || []).forEach(fn => fn(data));
+    }
+  };
+})();
+
+// ============================================================
+// MODULE: State — single source of truth
+// ============================================================
+const State = {
+  cash: 100000,
+  startingCapital: 100000,
+  positions: [],
+  trades: [],
+  pnlHistory: [],
+  tickCount: 0,
+  startTime: null,
+  running: false,
+  speed: 1000,
+  intervalId: null,
+
+  // Market data
+  market: {
+    SPY: { price: 542.50, base: 542.50, change: 0, changePct: 0 },
+    QQQ: { price: 485.30, base: 485.30, change: 0, changePct: 0 },
+    VIX: { price: 14.20, base: 14.20, change: 0, changePct: 0 },
+    TLT: { price: 92.40, base: 92.40, change: 0, changePct: 0 },
+    AAPL: { price: 228.50, base: 228.50, change: 0, changePct: 0 },
+    MSFT: { price: 445.20, base: 445.20, change: 0, changePct: 0 },
+    NVDA: { price: 132.80, base: 132.80, change: 0, changePct: 0 },
+    TSLA: { price: 248.60, base: 248.60, change: 0, changePct: 0 },
+    AMZN: { price: 198.40, base: 198.40, change: 0, changePct: 0 },
+    META: { price: 512.30, base: 512.30, change: 0, changePct: 0 },
+  },
+
+  getPortfolioValue() {
+    let val = this.cash;
+    this.positions.forEach(p => { val += p.shares * this.market[p.ticker].price; });
+    return val;
+  },
+
+  getDayPnl() {
+    return this.getPortfolioValue() - this.startingCapital;
+  },
+
+  getPositionPnl(pos) {
+    const current = this.market[pos.ticker].price;
+    return (current - pos.avgPrice) * pos.shares * (pos.side === 'LONG' ? 1 : -1);
+  }
+};
+
+// ============================================================
+// MODULE: MarketSimulator — generates realistic price movement
+// Now integrates with live APIs when available
+// ============================================================
+const MarketSimulator = (() => {
+  const TICKERS = ['AAPL','MSFT','NVDA','TSLA','AMZN','META'];
+  const CRYPTO_TICKERS = ['BTC', 'ETH'];
+  let rsi = 50;
+  let lastLiveFetch = 0;
+  const FETCH_INTERVAL = 5000; // Fetch live data every 5 seconds
+
+  function gaussianRandom() {
+    let u = 0, v = 0;
+    while (u === 0) u = Math.random();
+    while (v === 0) v = Math.random();
+    return Math.sqrt(-2.0 * Math.log(u)) * Math.cos(2.0 * Math.PI * v);
+  }
+
+  // Fetch live data from APIs based on current data source
+  async function fetchLiveData() {
+    const dataSource = APIManager.getCurrentDataSource();
+    const now = Date.now();
+    
+    // Throttle API calls
+    if (now - lastLiveFetch < FETCH_INTERVAL) {
+      return false;
+    }
+    
+    lastLiveFetch = now;
+    let successCount = 0;
+
+    try {
+      if (dataSource === 'polygon' || dataSource === 'hybrid') {
+        if (PolygonAPI.isConnected()) {
+          // Fetch stock prices
+          for (const ticker of TICKERS) {
+            const quote = await PolygonAPI.getStockQuote(ticker);
+            if (quote && State.market[ticker]) {
+              State.market[ticker].price = quote.price;
+              State.market[ticker].change = quote.price - State.market[ticker].base;
+              State.market[ticker].changePct = (State.market[ticker].change / State.market[ticker].base) * 100;
+              State.market[ticker].source = 'polygon';
+              successCount++;
+            }
+          }
+        }
+      }
+
+      if (dataSource === 'coingecko' || dataSource === 'hybrid') {
+        if (CoinGeckoAPI.isConnected()) {
+          // Fetch crypto prices
+          const coins = CoinGeckoAPI.getSelectedCoins();
+          const prices = await CoinGeckoAPI.getMultiplePrices(coins);
+          
+          if (prices) {
+            // Map CoinGecko IDs to our ticker symbols
+            const cryptoMap = {
+              'bitcoin': 'BTC',
+              'ethereum': 'ETH'
+            };
+            
+            Object.keys(prices).forEach(coinId => {
+              const ticker = cryptoMap[coinId];
+              if (ticker && State.market[ticker]) {
+                State.market[ticker].price = prices[coinId].price;
+                State.market[ticker].change = prices[coinId].price - State.market[ticker].base;
+                State.market[ticker].changePct = (State.market[ticker].change / State.market[ticker].base) * 100;
+                State.market[ticker].source = 'coingecko';
+                successCount++;
+              }
+            });
+          }
+        }
+      }
+
+      return successCount > 0;
+    } catch (error) {
+      console.error('Live data fetch error:', error);
+      return false;
+    }
+  }
+
+  function tick() {
+    const dataSource = APIManager.getCurrentDataSource();
+    const useLiveData = dataSource !== 'mock';
+
+    // Try to fetch live data if using APIs
+    if (useLiveData) {
+      fetchLiveData().then(success => {
+        if (!success) {
+          // Fallback to simulation if live fetch fails
+          simulatePrices();
+        }
+        updateIndicators();
+        EventBus.emit('market:tick', { tickers: Object.keys(State.market), rsi });
+      });
+    } else {
+      // Pure simulation mode
+      simulatePrices();
+      updateIndicators();
+      EventBus.emit('market:tick', { tickers: Object.keys(State.market), rsi });
+    }
+  }
+
+  function simulatePrices() {
+    // Update all market prices with geometric brownian motion
+    Object.keys(State.market).forEach(ticker => {
+      const asset = State.market[ticker];
+      
+      // Skip if we just got live data for this ticker
+      if (asset.source && asset.source !== 'mock') {
+        return;
+      }
+      
+      const drift = 0.00001;
+      const volatility = ticker === 'VIX' ? 0.008 : 0.003;
+      const shock = gaussianRandom() * volatility;
+      const meanReversion = (asset.base - asset.price) * 0.001;
+
+      asset.price = Math.max(0.01, asset.price * (1 + drift + shock) + meanReversion);
+      asset.change = asset.price - asset.base;
+      asset.changePct = (asset.change / asset.base) * 100;
+      asset.source = 'mock';
+    });
+  }
+
+  function updateIndicators() {
+    // Update RSI with momentum
+    const spyChange = State.market.SPY.changePct;
+    rsi = Math.max(10, Math.min(90, rsi + spyChange * 2 + gaussianRandom() * 3));
+  }
+
+  return { tick, getRSI: () => rsi, TICKERS, fetchLiveData };
+})();
+
+// ============================================================
+// MODULE: CASCADENCE — Cognitive Architecture for Market Inference
+// The methodological spine: L → S → V → F → Sent → T → Synthesis
+// Each stage produces a persistent, queryable state object.
+// Epistemic rule: Never store an inference as an observation.
+// ============================================================
+const CASCADENCE = (() => {
+  // ---- Data Stores (six storage planes) ----
+  const stores = {
+    observations: [],     // Immutable: what happened
+    interpretations: [],  // Derived: what it means
+    decisions: [],        // Agent: what we concluded
+    outcomes: [],         // Result: what became true
+    cascadeStates: [],    // CASCADENCE layer outputs
+    marketStates: [],     // Synthesis outputs
+  };
+
+  // ---- Current CASCADENCE State (active memory) ----
+  let currentState = {
+    liquidity:   { state: 'neutral',    confidence: 0.5, detail: 'Awaiting data', transition: null },
+    structure:   { state: 'undefined',  confidence: 0.5, detail: 'Awaiting data', transition: null },
+    volatility:  { state: 'unknown',    confidence: 0.5, detail: 'Awaiting data', transition: null },
+    flow:        { state: 'neutral',    confidence: 0.5, detail: 'Awaiting data', transition: null },
+    sentiment:   { state: 'neutral',    confidence: 0.5, detail: 'Awaiting data', transition: null },
+    temporal:    { state: 'unknown',    confidence: 0.5, detail: 'Awaiting data', transition: null },
+    synthesis:   { regime: 'unknown', confidence: 0.5, hypothesis: 'Insufficient data', invalidation: 'N/A' },
+  };
+
+  let tickHistory = [];  // For temporal inference
+  let priceHistory = []; // For structure/volatility inference
+
+  // ---- Helper: gaussian random (reuse pattern from MarketSim) ----
+  function clamp(val, min, max) { return Math.max(min, Math.min(max, val)); }
+
+  // ============================================================
+  // STAGE 1: LIQUIDITY — Market capacity and willingness to transact
+  // Question: How capable is the market of transacting?
+  // Inputs: volume, spread proxy (price change magnitude), depth proxy
+  // ============================================================
+  function inferLiquidity(market, rsi) {
+    const prevLiq = currentState.liquidity.state;
+
+    // Derive liquidity signals from available market data
+    const spyVol = Math.abs(State.market.SPY.changePct);
+    const vix = State.market.VIX.price;
+    const avgPriceChange = Object.values(market).reduce((s, a) => s + Math.abs(a.changePct), 0) / Object.keys(market).length;
+
+    let state, confidence, detail;
+
+    if (vix > 25 && spyVol > 0.5) {
+      state = 'contracting';
+      confidence = clamp(0.6 + (vix - 25) * 0.02, 0.5, 0.95);
+      detail = `VIX ${vix.toFixed(1)} elevated · Spread widening · Depth thinning`;
+    } else if (vix < 14 && avgPriceChange < 0.15) {
+      state = 'expanding';
+      confidence = clamp(0.6 + (14 - vix) * 0.02, 0.5, 0.95);
+      detail = `VIX ${vix.toFixed(1)} low · Tight spreads · Deep order book`;
+    } else if (vix > 18 || spyVol > 0.3) {
+      state = 'tightening';
+      confidence = clamp(0.5 + Math.abs(vix - 18) * 0.03, 0.4, 0.85);
+      detail = `VIX ${vix.toFixed(1)} rising · Liquidity beginning to withdraw`;
+    } else {
+      state = 'adequate';
+      confidence = clamp(0.5 + (18 - vix) * 0.02, 0.4, 0.8);
+      detail = `VIX ${vix.toFixed(1)} moderate · Normal market functioning`;
+    }
+
+    const transition = state !== prevLiq ? { from: prevLiq, to: state, at: Date.now() } : null;
+
+    const observation = {
+      type: 'interpretation',
+      layer: 'liquidity',
+      state, confidence, detail, transition,
+      inputs: { vix, spyVol, avgPriceChange },
+      timestamp: Date.now(),
+    };
+
+    stores.cascadeStates.push(observation);
+    if (stores.cascadeStates.length > 500) stores.cascadeStates.shift();
+
+    currentState.liquidity = { state, confidence, detail, transition };
+    return currentState.liquidity;
+  }
+
+  // ============================================================
+  // STAGE 2: STRUCTURE — How is price organizing?
+  // Question: How is the market organizing itself in response to liquidity?
+  // Inputs: price history, liquidity state, volume patterns
+  // ============================================================
+  function inferStructure(market) {
+    const prevStruct = currentState.structure.state;
+
+    // Track price history for structural analysis
+    const spyPrice = market.SPY.price;
+    priceHistory.push(spyPrice);
+    if (priceHistory.length > 100) priceHistory.shift();
+
+    let state, confidence, detail;
+
+    if (priceHistory.length < 5) {
+      state = 'forming';
+      confidence = 0.3;
+      detail = 'Insufficient price history for structural analysis';
+    } else {
+      // Analyze recent price action
+      const recent = priceHistory.slice(-20);
+      const range = Math.max(...recent) - Math.min(...recent);
+      const rangePct = (range / recent[0]) * 100;
+      const trend = recent[recent.length - 1] - recent[0];
+      const trendPct = (trend / recent[0]) * 100;
+
+      // Compression: tight range, low volatility
+      if (rangePct < 1.0) {
+        state = 'compression';
+        confidence = clamp(0.6 + (1.0 - rangePct) * 0.2, 0.5, 0.92);
+        detail = `Range ${rangePct.toFixed(2)}% · Price coiling · Potential expansion`;
+      }
+      // Expansion: wide range
+      else if (rangePct > 3.0) {
+        state = trend > 0 ? 'bullish-expansion' : 'bearish-expansion';
+        confidence = clamp(0.5 + rangePct * 0.05, 0.5, 0.9);
+        detail = `Range ${rangePct.toFixed(2)}% · ${trend > 0 ? 'Upward' : 'Downward'} momentum · Trending`;
+      }
+      // Trending: directional movement
+      else if (Math.abs(trendPct) > 1.5) {
+        state = trend > 0 ? 'uptrend' : 'downtrend';
+        confidence = clamp(0.5 + Math.abs(trendPct) * 0.1, 0.4, 0.88);
+        detail = `Trend ${trendPct > 0 ? '+' : ''}${trendPct.toFixed(2)}% · ${trend > 0 ? 'Higher highs' : 'Lower lows'}`;
+      }
+      // Range-bound
+      else {
+        state = 'range';
+        confidence = clamp(0.5 + (3.0 - rangePct) * 0.1, 0.4, 0.8);
+        detail = `Range ${rangePct.toFixed(2)}% · Consolidating · Mean-reverting`;
+      }
+    }
+
+    const transition = state !== prevStruct ? { from: prevStruct, to: state, at: Date.now() } : null;
+
+    const interpretation = {
+      type: 'interpretation',
+      layer: 'structure',
+      state, confidence, detail, transition,
+      inputs: { priceHistoryLen: priceHistory.length, liquidity: currentState.liquidity.state },
+      timestamp: Date.now(),
+    };
+
+    stores.cascadeStates.push(interpretation);
+    currentState.structure = { state, confidence, detail, transition };
+    return currentState.structure;
+  }
+
+  // ============================================================
+  // STAGE 3: VOLATILITY — How unstable is that organization?
+  // Question: What is the volatility regime?
+  // Inputs: structure state, historical vol, VIX, liquidity
+  // ============================================================
+  function inferVolatility(market) {
+    const prevVol = currentState.volatility.state;
+    const vix = market.VIX.price;
+
+    let state, confidence, detail;
+
+    if (vix < 12) {
+      state = 'suppressed';
+      confidence = clamp(0.7 + (12 - vix) * 0.03, 0.5, 0.95);
+      detail = `VIX ${vix.toFixed(1)} · Extremely low vol · Compression likely preceding expansion`;
+    } else if (vix < 18) {
+      state = 'normal';
+      confidence = 0.7;
+      detail = `VIX ${vix.toFixed(1)} · Normal volatility regime · Market functioning`;
+    } else if (vix < 25) {
+      state = 'elevated';
+      confidence = clamp(0.6 + (vix - 18) * 0.03, 0.5, 0.88);
+      detail = `VIX ${vix.toFixed(1)} · Above-average vol · Uncertainty rising`;
+    } else {
+      state = 'crisis';
+      confidence = clamp(0.7 + (vix - 25) * 0.02, 0.6, 0.95);
+      detail = `VIX ${vix.toFixed(1)} · Crisis-level vol · Panic/dislocation territory`;
+    }
+
+    // Contextualize with structure
+    if (currentState.structure.state === 'compression' && state === 'suppressed') {
+      detail += ' → Potential expansion regime';
+    }
+
+    const transition = state !== prevVol ? { from: prevVol, to: state, at: Date.now() } : null;
+
+    const interpretation = {
+      type: 'interpretation',
+      layer: 'volatility',
+      state, confidence, detail, transition,
+      inputs: { vix, structure: currentState.structure.state, liquidity: currentState.liquidity.state },
+      timestamp: Date.now(),
+    };
+
+    stores.cascadeStates.push(interpretation);
+    currentState.volatility = { state, confidence, detail, transition };
+    return currentState.volatility;
+  }
+
+  // ============================================================
+  // STAGE 4: FLOW — Where is capital moving?
+  // Question: What is capital doing across the connected system?
+  // Inputs: cross-asset performance, relative strength
+  // ============================================================
+  function inferFlow(market) {
+    const prevFlow = currentState.flow.state;
+
+    // Analyze cross-asset relationships
+    const equities = ['AAPL', 'MSFT', 'NVDA', 'TSLA', 'AMZN', 'META'];
+    const avgEquityChange = equities.reduce((s, t) => s + (market[t]?.changePct || 0), 0) / equities.length;
+    const breadth = equities.filter(t => (market[t]?.changePct || 0) > 0).length / equities.length;
+    const spyTlt = market.SPY.changePct - market.TLT.changePct; // risk-on/off signal
+
+    let state, confidence, detail;
+
+    if (avgEquityChange > 0.2 && breadth > 0.7) {
+      state = 'risk-on-accumulation';
+      confidence = clamp(0.5 + breadth * 0.3, 0.5, 0.92);
+      detail = `Breadth ${(breadth*100).toFixed(0)}% · Capital flowing into equities · Risk-on`;
+    } else if (avgEquityChange < -0.2 && breadth < 0.3) {
+      state = 'risk-off-distribution';
+      confidence = clamp(0.5 + (1-breadth) * 0.3, 0.5, 0.92);
+      detail = `Breadth ${(breadth*100).toFixed(0)}% · Capital leaving equities · Risk-off`;
+    } else if (spyTlt > 0.3) {
+      state = 'rotation-to-equities';
+      confidence = 0.6;
+      detail = `Equities outperforming bonds · Capital rotation in progress`;
+    } else if (spyTlt < -0.3) {
+      state = 'rotation-to-safety';
+      confidence = 0.6;
+      detail = `Bonds outperforming equities · Flight to quality`;
+    } else {
+      state = 'neutral';
+      confidence = 0.5;
+      detail = `Mixed signals · No clear capital flow direction`;
+    }
+
+    const transition = state !== prevFlow ? { from: prevFlow, to: state, at: Date.now() } : null;
+
+    const interpretation = {
+      type: 'interpretation',
+      layer: 'flow',
+      state, confidence, detail, transition,
+      inputs: { avgEquityChange, breadth, spyTlt },
+      timestamp: Date.now(),
+    };
+
+    stores.cascadeStates.push(interpretation);
+    currentState.flow = { state, confidence, detail, transition };
+    return currentState.flow;
+  }
+
+  // ============================================================
+  // STAGE 5: SENTIMENT — What narrative/positioning pressure exists?
+  // Question: What is the crowd doing and believing?
+  // Inputs: RSI, Fear/Greed proxy, VIX term structure proxy
+  // ============================================================
+  function inferSentiment(market, rsi) {
+    const prevSent = currentState.sentiment.state;
+    const vix = market.VIX.price;
+
+    // Derive Fear & Greed from available data
+    const fg = clamp(50 - (vix - 15) * 3 + market.SPY.changePct * 10, 0, 100);
+
+    let state, confidence, detail;
+
+    if (fg > 75 && rsi > 70) {
+      state = 'euphoric';
+      confidence = clamp(0.6 + (fg - 75) * 0.02, 0.5, 0.9);
+      detail = `F&G ${fg.toFixed(0)} · RSI ${rsi.toFixed(0)} · Extreme greed · Overextended`;
+    } else if (fg > 60) {
+      state = 'greedy';
+      confidence = 0.65;
+      detail = `F&G ${fg.toFixed(0)} · Moderate optimism · Risk appetite present`;
+    } else if (fg < 25 && rsi < 30) {
+      state = 'panicked';
+      confidence = clamp(0.6 + (25 - fg) * 0.02, 0.5, 0.9);
+      detail = `F&G ${fg.toFixed(0)} · RSI ${rsi.toFixed(0)} · Extreme fear · Capitulation`;
+    } else if (fg < 40) {
+      state = 'fearful';
+      confidence = 0.65;
+      detail = `F&G ${fg.toFixed(0)} · Risk aversion dominant · Defensive positioning`;
+    } else {
+      state = 'neutral';
+      confidence = 0.5;
+      detail = `F&G ${fg.toFixed(0)} · Balanced sentiment · No extreme positioning`;
+    }
+
+    const transition = state !== prevSent ? { from: prevSent, to: state, at: Date.now() } : null;
+
+    const interpretation = {
+      type: 'interpretation',
+      layer: 'sentiment',
+      state, confidence, detail, transition,
+      provenance: 'derived',
+      inputs: { rsi, vix, fearGreed: fg },
+      timestamp: Date.now(),
+    };
+
+    stores.cascadeStates.push(interpretation);
+    currentState.sentiment = { state, confidence, detail, transition };
+    return currentState.sentiment;
+  }
+
+  // ============================================================
+  // STAGE 6: TEMPORAL — Where are we in the evolution?
+  // Question: Not just when, but WHERE in the cycle?
+  // Inputs: regime age, transition velocity, all prior states
+  // ============================================================
+  function inferTemporal() {
+    const prevTemp = currentState.temporal.state;
+
+    tickHistory.push({
+      tick: State.tickCount,
+      time: Date.now(),
+      liquidity: currentState.liquidity.state,
+      structure: currentState.structure.state,
+      volatility: currentState.volatility.state,
+      flow: currentState.flow.state,
+      sentiment: currentState.sentiment.state,
+    });
+    if (tickHistory.length > 200) tickHistory.shift();
+
+    let state, confidence, detail;
+
+    if (tickHistory.length < 10) {
+      state = 'initializing';
+      confidence = 0.3;
+      detail = 'Building temporal context · Need more data points';
+    } else {
+      // Count transitions in recent history
+      const recent = tickHistory.slice(-30);
+      const liqTransitions = recent.filter((t, i) => i > 0 && t.liquidity !== recent[i-1].liquidity).length;
+      const structTransitions = recent.filter((t, i) => i > 0 && t.structure !== recent[i-1].structure).length;
+      const totalTransitions = liqTransitions + structTransitions;
+      const stability = 1 - (totalTransitions / recent.length);
+
+      // Determine phase
+      const liq = currentState.liquidity.state;
+      const struct = currentState.structure.state;
+      const vol = currentState.volatility.state;
+
+      if (liq === 'contracting' && vol.state === 'suppressed' && struct === 'compression') {
+        state = 'pre-expansion';
+        confidence = clamp(0.5 + stability * 0.3, 0.4, 0.88);
+        detail = `Stability ${(stability*100).toFixed(0)}% · Energy building · Expansion imminent`;
+      } else if (totalTransitions > recent.length * 0.4) {
+        state = 'high-velocity-transition';
+        confidence = clamp(0.5 + (totalTransitions / recent.length) * 0.3, 0.4, 0.85);
+        detail = `${totalTransitions} transitions in ${recent.length} ticks · Regime churning · Uncertain`;
+      } else if (stability > 0.8) {
+        state = 'mature-regime';
+        confidence = clamp(0.5 + stability * 0.3, 0.5, 0.9);
+        detail = `Stability ${(stability*100).toFixed(0)}% · Regime well-established · Late-cycle possible`;
+      } else {
+        state = 'developing';
+        confidence = clamp(0.4 + stability * 0.2, 0.3, 0.75);
+        detail = `Stability ${(stability*100).toFixed(0)}% · Pattern emerging · Not yet mature`;
+      }
+    }
+
+    const transition = state !== prevTemp ? { from: prevTemp, to: state, at: Date.now() } : null;
+
+    const interpretation = {
+      type: 'interpretation',
+      layer: 'temporal',
+      state, confidence, detail, transition,
+      inputs: { historyLen: tickHistory.length },
+      timestamp: Date.now(),
+    };
+
+    stores.cascadeStates.push(interpretation);
+    currentState.temporal = { state, confidence, detail, transition };
+    return currentState.temporal;
+  }
+
+  // ============================================================
+  // STAGE 7: SYNTHESIS — Coherent MarketState
+  // Question: What single object describes the market right now?
+  // Inputs: all six preceding layers
+  // ============================================================
+  function synthesize() {
+    const L = currentState.liquidity;
+    const S = currentState.structure;
+    const V = currentState.volatility;
+    const F = currentState.flow;
+    const Sent = currentState.sentiment;
+    const T = currentState.temporal;
+
+    // Calculate overall confidence (weighted average)
+    const confidence = (
+      L.confidence * 0.2 +
+      S.confidence * 0.2 +
+      V.confidence * 0.15 +
+      F.confidence * 0.15 +
+      Sent.confidence * 0.15 +
+      T.confidence * 0.15
+    );
+
+    // Determine regime
+    let regime;
+    if (L.state === 'contracting' && V.state !== 'suppressed') {
+      regime = 'stress';
+    } else if (S.state === 'compression' && V.state === 'suppressed') {
+      regime = 'pre-expansion';
+    } else if (S.state.includes('expansion') || S.state.includes('trend')) {
+      regime = F.state.includes('risk-on') ? 'expansion-risk' : 'expansion-caution';
+    } else if (F.state.includes('risk-off') || Sent.state === 'panicked') {
+      regime = 'risk-off';
+    } else if (S.state === 'range' && V.state === 'normal') {
+      regime = 'consolidation';
+    } else {
+      regime = 'transitional';
+    }
+
+    // Generate dominant hypothesis
+    let hypothesis;
+    const structDir = S.state.includes('bullish') || S.state === 'uptrend' ? 'upside' :
+                      S.state.includes('bearish') || S.state === 'downtrend' ? 'downside' : 'neutral';
+
+    if (regime === 'pre-expansion') {
+      hypothesis = structDir === 'upside' || F.state.includes('risk-on')
+        ? 'Upside expansion likely — energy compressed with bullish flow'
+        : 'Expansion imminent — direction uncertain, watch for breakout signal';
+    } else if (regime === 'expansion-risk') {
+      hypothesis = 'Trend continuation probable — momentum and flow aligned';
+    } else if (regime === 'stress') {
+      hypothesis = 'Defensive posture warranted — liquidity deteriorating with elevated vol';
+    } else if (regime === 'risk-off') {
+      hypothesis = 'Capital preservation priority — distribution in progress';
+    } else if (regime === 'consolidation') {
+      hypothesis = 'Wait for catalyst — range-bound with no directional edge';
+    } else {
+      hypothesis = 'Insufficient conviction — mixed signals across layers';
+    }
+
+    // Invalidation condition
+    let invalidation;
+    if (regime === 'pre-expansion') {
+      invalidation = 'Liquidity failure or vol spike above 25';
+    } else if (regime.includes('expansion')) {
+      invalidation = 'Structure breakdown or flow reversal';
+    } else if (regime === 'stress') {
+      invalidation = 'VIX collapse below 18 with liquidity recovery';
+    } else {
+      invalidation = 'Regime transition detected in 3+ layers';
+    }
+
+    currentState.synthesis = { regime, confidence, hypothesis, invalidation };
+
+    // Store as observation in marketStates
+    const marketStateRecord = {
+      type: 'interpretation',
+      layer: 'synthesis',
+      ...currentState.synthesis,
+      layers: {
+        liquidity: L.state,
+        structure: S.state,
+        volatility: V.state,
+        flow: F.state,
+        sentiment: Sent.state,
+        temporal: T.state,
+      },
+      timestamp: Date.now(),
+    };
+
+    stores.marketStates.push(marketStateRecord);
+    if (stores.marketStates.length > 500) stores.marketStates.shift();
+
+    // Record as observation for historical query
+    stores.observations.push({
+      type: 'observation',
+      event: 'market_state_update',
+      regime,
+      confidence,
+      timestamp: Date.now(),
+    });
+
+    EventBus.emit('cascade:synthesis', currentState.synthesis);
+    return currentState.synthesis;
+  }
+
+  // ============================================================
+  // Main tick: run all 7 stages in order
+  // ============================================================
+  function tick(market, rsi) {
+    inferLiquidity(market, rsi);
+    inferStructure(market);
+    inferVolatility(market);
+    inferFlow(market);
+    inferSentiment(market, rsi);
+    inferTemporal();
+    return synthesize();
+  }
+
+  function getState() { return currentState; }
+  function getStores() { return stores; }
+
+  function reset() {
+    Object.keys(stores).forEach(k => { stores[k] = []; });
+    priceHistory = [];
+    tickHistory = [];
+    currentState = {
+      liquidity:   { state: 'neutral',    confidence: 0.5, detail: 'Awaiting data', transition: null },
+      structure:   { state: 'undefined',  confidence: 0.5, detail: 'Awaiting data', transition: null },
+      volatility:  { state: 'unknown',    confidence: 0.5, detail: 'Awaiting data', transition: null },
+      flow:        { state: 'neutral',    confidence: 0.5, detail: 'Awaiting data', transition: null },
+      sentiment:   { state: 'neutral',    confidence: 0.5, detail: 'Awaiting data', transition: null },
+      temporal:    { state: 'unknown',    confidence: 0.5, detail: 'Awaiting data', transition: null },
+      synthesis:   { regime: 'unknown', confidence: 0.5, hypothesis: 'Insufficient data', invalidation: 'N/A' },
+    };
+  }
+
+  return { tick, getState, getStores, reset };
+})();
+
+// ============================================================
+// MODULE: SyndeticBonds — Emergent relationship detection
+// Tests whether independently measured states form validated configurations
+// ============================================================
+const SyndeticBonds = (() => {
+  const bonds = [
+    { id: 'B1', name: 'Leverage/Liquidity', condition: 'High leverage + fragile liquidity', output: 'Forced-unwind potential', participants: ['leverage', 'liquidity'] },
+    { id: 'B2', name: 'Volatility/Liquidity', condition: 'Compression + fragile liquidity', output: 'Discontinuity potential', participants: ['volatility', 'liquidity'] },
+    { id: 'B3', name: 'Sentiment/Structure', condition: 'Bullish sentiment + deteriorating structure', output: 'Belief/reality divergence', participants: ['sentiment', 'structure'] },
+    { id: 'B4', name: 'Leadership/Index', condition: 'Leaders weaken + index stable', output: 'Hidden weakness', participants: ['flow', 'structure'] },
+    { id: 'B5', name: 'Capital/Risk', condition: 'Defensive capital + declining risk assets', output: 'Deployment failure', participants: ['flow', 'sentiment'] },
+    { id: 'B6', name: 'Cross-Market', condition: 'Risk assets decline + dollar/gold strengthen', output: 'Systemic risk confirmation', participants: ['flow', 'cross-market'] },
+    { id: 'B7', name: 'Temporal', condition: 'Stress + validated temporal gate', output: 'Increased release susceptibility', participants: ['temporal', 'volatility'] },
+    { id: 'B8', name: 'Leverage/Funding', condition: 'Crowded leverage + funding instability', output: 'Positioning fragility', participants: ['leverage', 'sentiment'] },
+    { id: 'B9', name: 'Flow/Structure', condition: 'Persistent outflow + structural breakdown', output: 'Trajectory deterioration', participants: ['flow', 'structure'] },
+    { id: 'B10', name: 'Viability/Market', condition: 'Strong market + deteriorating viability', output: 'Fragile positive trajectory', participants: ['viability', 'structure'] },
+    { id: 'B11', name: 'Viability/Market', condition: 'Weak market + strong viability', output: 'Potentially temporary repricing', participants: ['viability', 'structure'] },
+    { id: 'B12', name: 'Contradiction', condition: 'Strong positive + strong negative signals', output: 'Confidence reduction', participants: ['synthesis'] },
+  ];
+
+  let activeBonds = [];
+
+  function detect(cascadeState) {
+    activeBonds = [];
+    const L = cascadeState.liquidity.state;
+    const S = cascadeState.structure.state;
+    const V = cascadeState.volatility.state;
+    const F = cascadeState.flow.state;
+    const Sent = cascadeState.sentiment.state;
+    const T = cascadeState.temporal.state;
+
+    // B1: Leverage/Liquidity
+    if ((L === 'contracting' || L === 'tightening') && V === 'elevated') {
+      activeBonds.push({ ...bonds[0], confidence: 0.7, active: true });
+    }
+
+    // B2: Volatility/Liquidity
+    if (V === 'suppressed' && (L === 'contracting' || L === 'tightening')) {
+      activeBonds.push({ ...bonds[1], confidence: 0.75, active: true });
+    }
+
+    // B3: Sentiment/Structure
+    if (Sent === 'greedy' && (S === 'downtrend' || S === 'range')) {
+      activeBonds.push({ ...bonds[2], confidence: 0.65, active: true });
+    }
+
+    // B4: Leadership/Index
+    if (F === 'risk-off-distribution' && S === 'range') {
+      activeBonds.push({ ...bonds[3], confidence: 0.6, active: true });
+    }
+
+    // B5: Capital/Risk
+    if (F === 'rotation-to-safety' && Sent === 'fearful') {
+      activeBonds.push({ ...bonds[4], confidence: 0.7, active: true });
+    }
+
+    // B6: Cross-Market
+    if (F === 'risk-off-distribution' && State.market.TLT.changePct > 0.2) {
+      activeBonds.push({ ...bonds[5], confidence: 0.75, active: true });
+    }
+
+    // B7: Temporal
+    if ((T === 'high-velocity-transition' || T === 'mature-regime') && V !== 'suppressed') {
+      activeBonds.push({ ...bonds[6], confidence: 0.6, active: true });
+    }
+
+    // B9: Flow/Structure
+    if (F === 'risk-off-distribution' && (S === 'downtrend' || S === 'bearish-expansion')) {
+      activeBonds.push({ ...bonds[8], confidence: 0.8, active: true });
+    }
+
+    // B12: Contradiction
+    const positiveSignals = [F === 'risk-on-accumulation', S === 'uptrend', Sent === 'greedy'].filter(x => x).length;
+    const negativeSignals = [F === 'risk-off-distribution', S === 'downtrend', Sent === 'fearful'].filter(x => x).length;
+    if (positiveSignals >= 2 && negativeSignals >= 2) {
+      activeBonds.push({ ...bonds[11], confidence: 0.7, active: true });
+    }
+
+    return activeBonds;
+  }
+
+  function getActive() { return activeBonds; }
+  function getAll() { return bonds; }
+
+  return { detect, getActive, getAll };
+})();
+
+// ============================================================
+// MODULE: Discontinuity — Crash/cascade detection state machine
+// States: DORMANT → ARMED → CRITICAL → RELEASE → AFTERMATH → DORMANT
+// ============================================================
+const Discontinuity = (() => {
+  let currentState = 'DORMANT';
+  let pressureScore = 0;
+  let releaseMechanism = false;
+  let stateHistory = [];
+
+  function assess(cascadeState) {
+    const L = cascadeState.liquidity.state;
+    const V = cascadeState.volatility.state;
+    const S = cascadeState.structure.state;
+    const Sent = cascadeState.sentiment.state;
+
+    // Calculate pressure score (0-100)
+    pressureScore = 0;
+    if (L === 'contracting') pressureScore += 30;
+    else if (L === 'tightening') pressureScore += 15;
+    
+    if (V === 'suppressed') pressureScore += 25;
+    else if (V === 'elevated') pressureScore += 20;
+    
+    if (S === 'compression') pressureScore += 20;
+    else if (S === 'range') pressureScore += 10;
+    
+    if (Sent === 'euphoric' || Sent === 'panicked') pressureScore += 15;
+    else if (Sent === 'greedy' || Sent === 'fearful') pressureScore += 8;
+
+    // Check for release mechanism
+    releaseMechanism = V === 'elevated' || V === 'crisis' || L === 'contracting';
+
+    // State transitions
+    const prevState = currentState;
+    
+    if (currentState === 'DORMANT') {
+      if (pressureScore >= 60 && releaseMechanism) {
+        currentState = 'ARMED';
+      }
+    } else if (currentState === 'ARMED') {
+      if (pressureScore >= 80 && releaseMechanism) {
+        currentState = 'CRITICAL';
+      } else if (pressureScore < 40) {
+        currentState = 'DORMANT';
+      }
+    } else if (currentState === 'CRITICAL') {
+      if (V === 'crisis' || (V === 'elevated' && L === 'contracting')) {
+        currentState = 'RELEASE';
+      } else if (pressureScore < 50) {
+        currentState = 'ARMED';
+      }
+    } else if (currentState === 'RELEASE') {
+      // Stay in RELEASE for a few ticks, then move to AFTERMATH
+      if (stateHistory.filter(s => s.state === 'RELEASE').length >= 3) {
+        currentState = 'AFTERMATH';
+      }
+    } else if (currentState === 'AFTERMATH') {
+      if (pressureScore < 30 && V !== 'crisis') {
+        currentState = 'DORMANT';
+      }
+    }
+
+    if (prevState !== currentState) {
+      stateHistory.push({ state: currentState, timestamp: Date.now(), pressure: pressureScore });
+    }
+
+    return {
+      state: currentState,
+      pressure: pressureScore,
+      releaseMechanism,
+      history: stateHistory,
+    };
+  }
+
+  function getState() { return currentState; }
+  function getPressure() { return pressureScore; }
+
+  function reset() {
+    currentState = 'DORMANT';
+    pressureScore = 0;
+    releaseMechanism = false;
+    stateHistory = [];
+  }
+
+  return { assess, getState, getPressure, reset };
+})();
+
+// ============================================================
+// MODULE: Contradictions — Detect and manage conflicting signals
+// ============================================================
+const Contradictions = (() => {
+  let contradictions = [];
+
+  function detect(cascadeState) {
+    contradictions = [];
+    const L = cascadeState.liquidity.state;
+    const S = cascadeState.structure.state;
+    const V = cascadeState.volatility.state;
+    const F = cascadeState.flow.state;
+    const Sent = cascadeState.sentiment.state;
+
+    // Check for sentiment/structure divergence
+    if ((Sent === 'greedy' || Sent === 'euphoric') && (S === 'downtrend' || S === 'bearish-expansion')) {
+      contradictions.push({
+        type: 'Sentiment/Structure Divergence',
+        detail: `Bullish sentiment (${Sent}) vs bearish structure (${S})`,
+        severity: 'high',
+        layers: ['sentiment', 'structure'],
+      });
+    }
+
+    // Check for flow/volatility contradiction
+    if (F === 'risk-on-accumulation' && (V === 'elevated' || V === 'crisis')) {
+      contradictions.push({
+        type: 'Flow/Volatility Mismatch',
+        detail: `Risk-on flow (${F}) with elevated volatility (${V})`,
+        severity: 'medium',
+        layers: ['flow', 'volatility'],
+      });
+    }
+
+    // Check for liquidity/structure contradiction
+    if (L === 'expanding' && S === 'compression') {
+      contradictions.push({
+        type: 'Liquidity/Structure Paradox',
+        detail: `Expanding liquidity (${L}) with price compression (${S})`,
+        severity: 'low',
+        layers: ['liquidity', 'structure'],
+      });
+    }
+
+    // Check for temporal mismatch
+    if (cascadeState.temporal.state === 'mature-regime' && V === 'suppressed') {
+      contradictions.push({
+        type: 'Temporal/Volatility Tension',
+        detail: 'Mature regime with suppressed volatility — late-cycle exhaustion possible',
+        severity: 'medium',
+        layers: ['temporal', 'volatility'],
+      });
+    }
+
+    return contradictions;
+  }
+
+  function getActive() { return contradictions; }
+
+  return { detect, getActive };
+})();
+
+// ============================================================
+// MODULE: DomainAgents — 15 specialized domain agents
+// ============================================================
+const DomainAgents = (() => {
+  const agents = [
+    { id: 'A1', name: 'Structure', icon: '🏗️', domain: 'structure' },
+    { id: 'A2', name: 'Liquidity', icon: '💧', domain: 'liquidity' },
+    { id: 'A3', name: 'Leverage', icon: '⚖️', domain: 'leverage' },
+    { id: 'A4', name: 'Capital', icon: '💰', domain: 'capital' },
+    { id: 'A5', name: 'Volatility', icon: '⚡', domain: 'volatility' },
+    { id: 'A6', name: 'Flow', icon: '🌊', domain: 'flow' },
+    { id: 'A7', name: 'Sentiment', icon: '💭', domain: 'sentiment' },
+    { id: 'A8', name: 'Temporal', icon: '⏳', domain: 'temporal' },
+    { id: 'A9', name: 'Cross-Market', icon: '🌐', domain: 'cross-market' },
+    { id: 'A10', name: 'Viability', icon: '🏥', domain: 'viability' },
+    { id: 'A11', name: 'Discontinuity', icon: '💥', domain: 'discontinuity' },
+    { id: 'A12', name: 'Trajectory', icon: '🎯', domain: 'trajectory' },
+    { id: 'A13', name: 'Contradiction', icon: '⚡', domain: 'contradiction' },
+    { id: 'A14', name: 'Backtest', icon: '📊', domain: 'backtest' },
+    { id: 'A15', name: 'Execution', icon: '⚙️', domain: 'execution' },
+  ];
+
+  let agentStates = {};
+
+  function update(cascadeState) {
+    agentStates = {};
+    
+    agents.forEach(agent => {
+      const domain = agent.domain;
+      let state = 'idle';
+      
+      if (cascadeState[domain]) {
+        state = cascadeState[domain].state || 'active';
+      } else if (domain === 'discontinuity') {
+        state = Discontinuity.getState();
+      } else if (domain === 'contradiction') {
+        const active = Contradictions.getActive();
+        state = active.length > 0 ? `${active.length} detected` : 'clear';
+      } else {
+        state = 'monitoring';
+      }
+
+      agentStates[agent.id] = { ...agent, state };
+    });
+
+    return agentStates;
+  }
+
+  function getStates() { return agentStates; }
+  function getAll() { return agents; }
+
+  return { update, getStates, getAll };
+})();
+
+// ============================================================
+// MODULE: TradingAgent — basic agent that makes random trades
+// ============================================================
+const TradingAgent = (() => {
+  let tradeCooldown = 0;
+
+  function decide() {
+    if (tradeCooldown > 0) { tradeCooldown--; return; }
+    if (Math.random() > 0.15) return; // ~15% chance per tick to consider a trade
+
+    const ticker = MarketSimulator.TICKERS[Math.floor(Math.random() * MarketSimulator.TICKERS.length)];
+    const asset = State.market[ticker];
+    const side = Math.random() > 0.5 ? 'LONG' : 'SHORT';
+    const shares = Math.floor(Math.random() * 20) + 5;
+    const cost = shares * asset.price;
+
+    if (side === 'LONG' && cost > State.cash) return;
+
+    // Check if we already have a position
+    const existing = State.positions.find(p => p.ticker === ticker && p.side === side);
+    if (existing) {
+      // Close position
+      closePosition(existing);
+    } else {
+      // Open position
+      openPosition(ticker, side, shares);
+    }
+
+    tradeCooldown = 3;
+  }
+
+  function openPosition(ticker, side, shares) {
+    const price = State.market[ticker].price;
+    const cost = shares * price;
+
+    if (side === 'LONG') {
+      State.cash -= cost;
+    }
+
+    State.positions.push({
+      id: Date.now() + Math.random(),
+      ticker,
+      side,
+      shares,
+      avgPrice: price,
+      openTime: new Date(),
+    });
+
+    addTrade('OPEN', ticker, side, shares, price);
+    EventBus.emit('position:opened', { ticker, side, shares, price });
+  }
+
+  function closePosition(pos) {
+    const price = State.market[pos.ticker].price;
+    const pnl = State.getPositionPnl(pos);
+
+    if (pos.side === 'LONG') {
+      State.cash += pos.shares * price;
+    } else {
+      // Short: return the borrowed amount + pnl
+      State.cash += pos.shares * pos.avgPrice + pnl;
+    }
+
+    State.positions = State.positions.filter(p => p.id !== pos.id);
+    addTrade('CLOSE', pos.ticker, pos.side, pos.shares, price, pnl);
+    EventBus.emit('position:closed', { ...pos, pnl, closePrice: price });
+  }
+
+  function addTrade(action, ticker, side, shares, price, pnl = 0) {
+    const trade = {
+      time: new Date(),
+      action,
+      ticker,
+      side,
+      shares,
+      price,
+      pnl,
+    };
+    State.trades.unshift(trade);
+    if (State.trades.length > 100) State.trades.pop();
+    EventBus.emit('trade:new', trade);
+  }
+
+  function reset() {
+    tradeCooldown = 0;
+  }
+
+  return { decide, openPosition, closePosition, reset };
+})();
+
+// ============================================================
+// MODULE: UI — renders state to DOM
+// ============================================================
+const UI = (() => {
+  function fmt(n) {
+    return n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
+
+  function fmtPnl(n) {
+    const sign = n >= 0 ? '+' : '';
+    return sign + '$' + fmt(Math.abs(n));
+  }
+
+  function updateStats() {
+    const pv = State.getPortfolioValue();
+    const pnl = State.getDayPnl();
+    const pnlPct = (pnl / State.startingCapital) * 100;
+    const posVal = pv - State.cash;
+    const cashPct = (State.cash / pv) * 100;
+
+    document.getElementById('statPortfolio').textContent = '$' + fmt(pv);
+    document.getElementById('statPortfolio').className = 'stat-value ' + (pnl >= 0 ? 'positive' : 'negative');
+    document.getElementById('statPortfolioSub').textContent = (pnl >= 0 ? '▲' : '▼') + ' ' + fmtPnl(pnl) + ' (' + pnlPct.toFixed(2) + '%)';
+    document.getElementById('statPortfolioSub').className = 'stat-sub ' + (pnl >= 0 ? 'positive' : 'negative');
+
+    document.getElementById('statCash').textContent = '$' + fmt(State.cash);
+    document.getElementById('statCashSub').textContent = cashPct.toFixed(1) + '% of portfolio';
+
+    document.getElementById('statPnl').textContent = fmtPnl(pnl);
+    document.getElementById('statPnl').className = 'stat-value ' + (pnl >= 0 ? 'positive' : 'negative');
+    document.getElementById('statPnlSub').textContent = (pnl >= 0 ? '+' : '') + pnlPct.toFixed(2) + '%';
+    document.getElementById('statPnlSub').className = 'stat-sub ' + (pnl >= 0 ? 'positive' : 'negative');
+
+    document.getElementById('statPositions').textContent = State.positions.length;
+    document.getElementById('statPositionsSub').textContent = State.positions.length > 0
+      ? '$' + fmt(posVal) + ' deployed'
+      : 'No open positions';
+
+    const wins = State.trades.filter(t => t.action === 'CLOSE' && t.pnl > 0).length;
+    const losses = State.trades.filter(t => t.action === 'CLOSE' && t.pnl < 0).length;
+    document.getElementById('statTrades').textContent = State.trades.length;
+    document.getElementById('statTradesSub').textContent = wins + ' wins · ' + losses + ' losses';
+    document.getElementById('statTradesSub').className = 'stat-sub neutral';
+  }
+
+  function updatePositions() {
+    const body = document.getElementById('positionsBody');
+    document.getElementById('posCount').textContent = State.positions.length + ' open';
+
+    if (State.positions.length === 0) {
+      body.innerHTML = '<div class="empty-state"><div class="icon">📭</div><div>No open positions</div><div style="font-size:0.72rem;">Start the engine or place a manual trade</div></div>';
+      return;
+    }
+
+    let html = '<table class="positions-table"><thead><tr><th>Ticker</th><th>Side</th><th>Shares</th><th>Avg Price</th><th>Current</th><th>P&L</th></tr></thead><tbody>';
+    State.positions.forEach(pos => {
+      const current = State.market[pos.ticker].price;
+      const pnl = State.getPositionPnl(pos);
+      const pnlClass = pnl >= 0 ? 'positive' : 'negative';
+      html += `<tr>
+        <td><div class="ticker-cell"><span class="ticker-badge">${pos.ticker}</span></div></td>
+        <td><span class="side-badge ${pos.side.toLowerCase()}">${pos.side}</span></td>
+        <td>${pos.shares}</td>
+        <td>$${fmt(pos.avgPrice)}</td>
+        <td>$${fmt(current)}</td>
+        <td class="${pnlClass}">${fmtPnl(pnl)}</td>
+      </tr>`;
+    });
+    html += '</tbody></table>';
+    body.innerHTML = html;
+  }
+
+  function updateTradeLog() {
+    const body = document.getElementById('tradeLogBody');
+    document.getElementById('tradeCount').textContent = State.trades.length + ' trades';
+
+    if (State.trades.length === 0) {
+      body.innerHTML = '<div class="empty-state"><div class="icon">📝</div><div>No trades yet</div><div style="font-size:0.72rem;">Trades will appear here as the bot operates</div></div>';
+      return;
+    }
+
+    let html = '';
+    State.trades.slice(0, 50).forEach(t => {
+      const time = t.time.toLocaleTimeString('en-US', { hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit' });
+      const sideClass = t.side === 'LONG' ? 'positive' : 'negative';
+      const actionLabel = t.action === 'OPEN' ? '🟢 OPEN' : '🔴 CLOSE';
+      const pnlText = t.action === 'CLOSE' ? `<span class="${t.pnl >= 0 ? 'positive' : 'negative'}">${fmtPnl(t.pnl)}</span>` : '—';
+
+      html += `<div class="trade-entry fade-in">
+        <span class="trade-time">${time}</span>
+        <span class="trade-ticker">${t.ticker}</span>
+        <span class="trade-side ${sideClass}">${actionLabel} ${t.side}</span>
+        <span class="trade-detail">${t.shares} shares @ $${fmt(t.price)}</span>
+        <span class="trade-price">$${fmt(t.shares * t.price)}</span>
+        <span class="trade-pnl">${pnlText}</span>
+      </div>`;
+    });
+    body.innerHTML = html;
+  }
+
+  function updateIndicators() {
+    const m = State.market;
+    const rsi = MarketSimulator.getRSI();
+
+    function setIndicator(id, value, changePct, signalFn) {
+      const el = document.getElementById(id);
+      const sigEl = document.getElementById(id + 'Sig');
+      el.textContent = '$' + fmt(value);
+      el.className = 'indicator-value ' + (changePct >= 0 ? 'positive' : 'negative');
+      const signal = signalFn(changePct);
+      sigEl.textContent = signal.text;
+      sigEl.className = 'indicator-signal ' + signal.cls;
+    }
+
+    setIndicator('indSPY', m.SPY.price, m.SPY.changePct, pct => ({
+      text: (pct >= 0 ? '▲ BULLISH' : '▼ BEARISH'),
+      cls: pct >= 0.1 ? 'signal-bullish' : pct <= -0.1 ? 'signal-bearish' : 'signal-neutral'
+    }));
+
+    setIndicator('indQQQ', m.QQQ.price, m.QQQ.changePct, pct => ({
+      text: (pct >= 0 ? '▲ BULLISH' : '▼ BEARISH'),
+      cls: pct >= 0.1 ? 'signal-bullish' : pct <= -0.1 ? 'signal-bearish' : 'signal-neutral'
+    }));
+
+    const vixVal = m.VIX.price;
+    document.getElementById('indVIX').textContent = vixVal.toFixed(2);
+    document.getElementById('indVIX').className = 'indicator-value ' + (vixVal > 20 ? 'negative' : vixVal < 15 ? 'positive' : 'neutral');
+    const vixSig = document.getElementById('indVIXSig');
+    if (vixVal > 25) { vixSig.textContent = '⚠ HIGH FEAR'; vixSig.className = 'indicator-signal signal-bearish'; }
+    else if (vixVal > 18) { vixSig.textContent = 'ELEVATED'; vixSig.className = 'indicator-signal signal-neutral'; }
+    else { vixSig.textContent = '✓ LOW VOL'; vixSig.className = 'indicator-signal signal-bullish'; }
+
+    document.getElementById('indTLT').textContent = '$' + fmt(m.TLT.price);
+    document.getElementById('indTLT').className = 'indicator-value ' + (m.TLT.changePct >= 0 ? 'positive' : 'negative');
+    const tltSig = document.getElementById('indTLTSig');
+    if (m.TLT.changePct > 0.1) { tltSig.textContent = 'RALLY (RISK-OFF)'; tltSig.className = 'indicator-signal signal-neutral'; }
+    else if (m.TLT.changePct < -0.1) { tltSig.textContent = 'SELL-OFF (RISK-ON)'; tltSig.className = 'indicator-signal signal-bullish'; }
+    else { tltSig.textContent = 'FLAT'; tltSig.className = 'indicator-signal signal-neutral'; }
+
+    document.getElementById('indRSI').textContent = rsi.toFixed(1);
+    const rsiSig = document.getElementById('indRSISig');
+    if (rsi > 70) { rsiSig.textContent = '⚠ OVERBOUGHT'; rsiSig.className = 'indicator-signal signal-bearish'; }
+    else if (rsi < 30) { rsiSig.textContent = '⚠ OVERSOLD'; rsiSig.className = 'indicator-signal signal-bullish'; }
+    else { rsiSig.textContent = 'NEUTRAL'; rsiSig.className = 'indicator-signal signal-neutral'; }
+
+    // Fear & Greed (derived from VIX + market change)
+    const fg = Math.max(0, Math.min(100, 50 - (vixVal - 15) * 3 + m.SPY.changePct * 10));
+    document.getElementById('indFG').textContent = fg.toFixed(0);
+    const fgSig = document.getElementById('indFGSig');
+    if (fg > 70) { fgSig.textContent = '🟢 GREED'; fgSig.className = 'indicator-signal signal-bullish'; }
+    else if (fg < 30) { fgSig.textContent = '🔴 FEAR'; fgSig.className = 'indicator-signal signal-bearish'; }
+    else { fgSig.textContent = 'NEUTRAL'; fgSig.className = 'indicator-signal signal-neutral'; }
+
+    const activeSignals = [m.SPY, m.QQQ, m.TLT].filter(a => Math.abs(a.changePct) > 0.05).length;
+    document.getElementById('indicatorCount').textContent = activeSignals + ' moving';
+  }
+
+  function updatePnlChart() {
+    State.pnlHistory.push(State.getPortfolioValue());
+    if (State.pnlHistory.length > 300) State.pnlHistory.shift();
+
+    const canvas = document.getElementById('pnlChart');
+    const ctx = canvas.getContext('2d');
+    const rect = canvas.parentElement.getBoundingClientRect();
+    canvas.width = rect.width * 2;
+    canvas.height = rect.height * 2;
+    ctx.scale(2, 2);
+    const w = rect.width;
+    const h = rect.height;
+
+    ctx.clearRect(0, 0, w, h);
+
+    const data = State.pnlHistory;
+    if (data.length < 2) return;
+
+    const min = Math.min(...data) - 50;
+    const max = Math.max(...data) + 50;
+    const range = max - min || 1;
+    const baseline = State.startingCapital;
+
+    // Draw baseline
+    const baseY = h - ((baseline - min) / range) * h;
+    ctx.strokeStyle = 'rgba(136, 153, 180, 0.3)';
+    ctx.lineWidth = 1;
+    ctx.setLineDash([4, 4]);
+    ctx.beginPath();
+    ctx.moveTo(0, baseY);
+    ctx.lineTo(w, baseY);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Draw P&L line
+    const lastVal = data[data.length - 1];
+    const isPositive = lastVal >= baseline;
+    const lineColor = isPositive ? '#22c55e' : '#ef4444';
+    const fillColor = isPositive ? 'rgba(34, 197, 94, 0.08)' : 'rgba(239, 68, 68, 0.08)';
+
+    ctx.beginPath();
+    data.forEach((val, i) => {
+      const x = (i / (data.length - 1)) * w;
+      const y = h - ((val - min) / range) * h;
+      if (i === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    });
+    ctx.strokeStyle = lineColor;
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    // Fill area
+    ctx.lineTo(w, h);
+    ctx.lineTo(0, h);
+    ctx.closePath();
+    ctx.fillStyle = fillColor;
+    ctx.fill();
+
+    // Current value label
+    const lastY = h - ((lastVal - min) / range) * h;
+    ctx.fillStyle = lineColor;
+    ctx.font = '600 11px "JetBrains Mono"';
+    ctx.fillText('$' + fmt(lastVal), w - 100, lastY - 8);
+  }
+
+  function updateClock() {
+    const now = new Date();
+    const et = new Date(now.toLocaleString('en-US', { timeZone: 'America/New_York' }));
+    const h = et.getHours();
+    const m = et.getMinutes();
+    const s = et.getSeconds();
+    const timeStr = String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0') + ' ET';
+    document.getElementById('clock').textContent = timeStr;
+
+    const isMarketOpen = h >= 9 && (h < 16) && (h > 9 || m >= 30) && (h < 16);
+    const statusEl = document.getElementById('marketStatus');
+    if (isMarketOpen) {
+      statusEl.textContent = 'NYSE: OPEN';
+      statusEl.style.color = 'var(--green)';
+    } else {
+      statusEl.textContent = 'NYSE: CLOSED (Sim Mode)';
+      statusEl.style.color = 'var(--yellow)';
+    }
+  }
+
+  function updateFooter() {
+    const uptime = State.startTime ? Math.floor((Date.now() - State.startTime) / 1000) : 0;
+    const hh = String(Math.floor(uptime / 3600)).padStart(2, '0');
+    const mm = String(Math.floor((uptime % 3600) / 60)).padStart(2, '0');
+    const ss = String(uptime % 60).padStart(2, '0');
+    document.getElementById('footerStats').textContent = `Tick: ${State.tickCount} · Uptime: ${hh}:${mm}:${ss}`;
+  }
+
+  function updateCASCADENCE() {
+    const state = CASCADENCE.getState();
+    const pipeline = document.getElementById('cascadePipeline');
+    
+    const stages = [
+      { name: 'Liquidity', key: 'liquidity', icon: '💧' },
+      { name: 'Structure', key: 'structure', icon: '🏗️' },
+      { name: 'Volatility', key: 'volatility', icon: '⚡' },
+      { name: 'Flow', key: 'flow', icon: '🌊' },
+      { name: 'Sentiment', key: 'sentiment', icon: '💭' },
+      { name: 'Temporal', key: 'temporal', icon: '⏳' },
+    ];
+
+    let html = '';
+    stages.forEach((stage, i) => {
+      const s = state[stage.key];
+      const confColor = s.confidence > 0.7 ? 'var(--green)' : s.confidence > 0.5 ? 'var(--yellow)' : 'var(--red)';
+      const transitionBadge = s.transition ? `<span style="color:var(--purple);font-size:0.7rem;">→ ${s.transition.to}</span>` : '';
+      
+      html += `
+        <div class="cascade-stage">
+          <div class="cascade-stage-header">
+            <div class="cascade-stage-name">${stage.icon} ${stage.name}</div>
+            <div class="cascade-stage-confidence" style="background:${confColor}20;color:${confColor};">
+              ${(s.confidence * 100).toFixed(0)}%
+            </div>
+          </div>
+          <div class="cascade-stage-state">${s.state} ${transitionBadge}</div>
+          <div class="cascade-stage-detail">${s.detail}</div>
+        </div>
+      `;
+      if (i < stages.length - 1) {
+        html += '<div class="cascade-arrow">↓</div>';
+      }
+    });
+
+    pipeline.innerHTML = html;
+
+    // Update Market State card
+    const synth = state.synthesis;
+    const card = document.getElementById('marketStateCard');
+    const confColor = synth.confidence > 0.7 ? 'var(--green)' : synth.confidence > 0.5 ? 'var(--yellow)' : 'var(--red)';
+    
+    card.innerHTML = `
+      <div class="market-state-header">
+        <div class="market-state-title">Regime</div>
+        <div class="market-state-regime">${synth.regime}</div>
+      </div>
+      <div class="market-state-grid">
+        <div class="market-state-item">
+          <div class="market-state-item-label">Confidence</div>
+          <div class="market-state-item-value" style="color:${confColor};">${(synth.confidence * 100).toFixed(0)}%</div>
+        </div>
+        <div class="market-state-item">
+          <div class="market-state-item-label">Liquidity</div>
+          <div class="market-state-item-value">${state.liquidity.state}</div>
+        </div>
+        <div class="market-state-item">
+          <div class="market-state-item-label">Structure</div>
+          <div class="market-state-item-value">${state.structure.state}</div>
+        </div>
+        <div class="market-state-item">
+          <div class="market-state-item-label">Volatility</div>
+          <div class="market-state-item-value">${state.volatility.state}</div>
+        </div>
+        <div class="market-state-item">
+          <div class="market-state-item-label">Flow</div>
+          <div class="market-state-item-value">${state.flow.state}</div>
+        </div>
+        <div class="market-state-item">
+          <div class="market-state-item-label">Sentiment</div>
+          <div class="market-state-item-value">${state.sentiment.state}</div>
+        </div>
+      </div>
+      <div class="market-state-hypothesis">
+        <div class="market-state-hypothesis-label">Dominant Hypothesis</div>
+        <div class="market-state-hypothesis-text">${synth.hypothesis}</div>
+      </div>
+      <div class="market-state-hypothesis" style="margin-top:8px;">
+        <div class="market-state-hypothesis-label">Invalidation</div>
+        <div class="market-state-hypothesis-text" style="color:var(--red);">${synth.invalidation}</div>
+      </div>
+    `;
+  }
+
+  function renderAll() {
+    updateStats();
+    updatePositions();
+    updateTradeLog();
+    updateIndicators();
+    updatePnlChart();
+    updateCASCADENCE();
+    updateFooter();
+  }
+
+  return { renderAll, updateClock };
+})();
+
+// ============================================================
+// MODULE: Engine — main simulation loop
+// ============================================================
+const Engine = (() => {
+  function start() {
+    if (State.running) return;
+    State.running = true;
+    State.startTime = State.startTime || Date.now();
+    document.getElementById('btnStart').classList.add('active');
+
+    State.intervalId = setInterval(() => {
+      State.tickCount++;
+      MarketSimulator.tick();
+      CASCADENCE.tick(State.market, MarketSimulator.getRSI());
+      TradingAgent.decide();
+      UI.renderAll();
+      EventBus.emit('engine:tick', State.tickCount);
+    }, State.speed);
+  }
+
+  function stop() {
+    State.running = false;
+    clearInterval(State.intervalId);
+    document.getElementById('btnStart').classList.remove('active');
+  }
+
+  function reset() {
+    stop();
+    State.cash = State.startingCapital;
+    State.positions = [];
+    State.trades = [];
+    State.pnlHistory = [];
+    State.tickCount = 0;
+    State.startTime = null;
+
+    // Reset market prices
+    Object.keys(State.market).forEach(t => {
+      const asset = State.market[t];
+      asset.price = asset.base;
+      asset.change = 0;
+      asset.changePct = 0;
+    });
+
+    TradingAgent.reset();
+    UI.renderAll();
+  }
+
+  function setSpeed(ms) {
+    State.speed = parseInt(ms);
+    if (State.running) {
+      clearInterval(State.intervalId);
+      State.intervalId = setInterval(() => {
+        State.tickCount++;
+        MarketSimulator.tick();
+        CASCADENCE.tick(State.market, MarketSimulator.getRSI());
+        TradingAgent.decide();
+        UI.renderAll();
+        EventBus.emit('engine:tick', State.tickCount);
+      }, State.speed);
+    }
+  }
+
+  function manualTrade(side) {
+    const ticker = MarketSimulator.TICKERS[Math.floor(Math.random() * MarketSimulator.TICKERS.length)];
+    const shares = Math.floor(Math.random() * 15) + 5;
+    const posSide = side === 'BUY' ? 'LONG' : 'SHORT';
+
+    // Check if we have a matching position to close
+    const existing = State.positions.find(p => p.ticker === ticker && p.side === posSide);
+    if (existing) {
+      TradingAgent.closePosition(existing);
+    } else {
+      TradingAgent.openPosition(ticker, posSide, shares);
+    }
+    UI.renderAll();
+  }
+
+  return { start, stop, reset, setSpeed, manualTrade };
+})();
+
+// ============================================================
+// MODULE: BacktestModule — historical strategy testing
+// ============================================================
+const BacktestModule = (() => {
+  let historicalData = [];
+  let backtestResults = null;
+
+  // Generate synthetic historical OHLCV data
+  function generateHistoricalData(ticker, days) {
+    const data = [];
+    const basePrice = State.market[ticker]?.base || 100;
+    let price = basePrice;
+    const volatility = ticker === 'VIX' ? 0.02 : 0.015;
+    
+    for (let i = days; i >= 0; i--) {
+      const date = new Date();
+      date.setDate(date.getDate() - i);
+      
+      // Generate daily OHLC with random walk
+      const open = price;
+      const dailyReturn = (Math.random() - 0.48) * volatility; // slight upward bias
+      const close = open * (1 + dailyReturn);
+      const high = Math.max(open, close) * (1 + Math.random() * 0.01);
+      const low = Math.min(open, close) * (1 - Math.random() * 0.01);
+      const volume = Math.floor(Math.random() * 1000000) + 500000;
+      
+      data.push({
+        date: date.toISOString().split('T')[0],
+        open,
+        high,
+        low,
+        close,
+        volume
+      });
+      
+      price = close;
+    }
+    
+    return data;
+  }
+
+  // Calculate Simple Moving Average
+  function calculateSMA(data, period) {
+    const sma = [];
+    for (let i = 0; i < data.length; i++) {
+      if (i < period - 1) {
+        sma.push(null);
+      } else {
+        let sum = 0;
+        for (let j = 0; j < period; j++) {
+          sum += data[i - j].close;
+        }
+        sma.push(sum / period);
+      }
+    }
+    return sma;
+  }
+
+  // Calculate RSI
+  function calculateRSI(data, period = 14) {
+    const rsi = [];
+    const gains = [];
+    const losses = [];
+    
+    for (let i = 1; i < data.length; i++) {
+      const change = data[i].close - data[i-1].close;
+      gains.push(change > 0 ? change : 0);
+      losses.push(change < 0 ? Math.abs(change) : 0);
+    }
+    
+    rsi.push(null); // First day has no RSI
+    
+    for (let i = 0; i < gains.length; i++) {
+      if (i < period - 1) {
+        rsi.push(null);
+      } else {
+        let avgGain = 0, avgLoss = 0;
+        for (let j = 0; j < period; j++) {
+          avgGain += gains[i - j];
+          avgLoss += losses[i - j];
+        }
+        avgGain /= period;
+        avgLoss /= period;
+        
+        const rs = avgLoss === 0 ? 100 : avgGain / avgLoss;
+        rsi.push(100 - (100 / (1 + rs)));
+      }
+    }
+    
+    return rsi;
+  }
+
+  // Strategy: Moving Average Crossover
+  function strategyMACrossover(data) {
+    const shortSMA = calculateSMA(data, 10);
+    const longSMA = calculateSMA(data, 30);
+    const signals = [];
+    
+    for (let i = 1; i < data.length; i++) {
+      if (shortSMA[i] === null || longSMA[i] === null || 
+          shortSMA[i-1] === null || longSMA[i-1] === null) {
+        signals.push('HOLD');
+        continue;
+      }
+      
+      // Golden cross: short MA crosses above long MA
+      if (shortSMA[i-1] <= longSMA[i-1] && shortSMA[i] > longSMA[i]) {
+        signals.push('BUY');
+      }
+      // Death cross: short MA crosses below long MA
+      else if (shortSMA[i-1] >= longSMA[i-1] && shortSMA[i] < longSMA[i]) {
+        signals.push('SELL');
+      }
+      else {
+        signals.push('HOLD');
+      }
+    }
+    
+    return signals;
+  }
+
+  // Strategy: RSI Overbought/Oversold
+  function strategyRSI(data) {
+    const rsi = calculateRSI(data);
+    const signals = [];
+    
+    for (let i = 0; i < data.length; i++) {
+      if (rsi[i] === null) {
+        signals.push('HOLD');
+        continue;
+      }
+      
+      if (rsi[i] < 30) {
+        signals.push('BUY'); // Oversold
+      } else if (rsi[i] > 70) {
+        signals.push('SELL'); // Overbought
+      } else {
+        signals.push('HOLD');
+      }
+    }
+    
+    return signals;
+  }
+
+  // Strategy: Mean Reversion
+  function strategyMeanReversion(data) {
+    const sma20 = calculateSMA(data, 20);
+    const signals = [];
+    
+    for (let i = 0; i < data.length; i++) {
+      if (sma20[i] === null) {
+        signals.push('HOLD');
+        continue;
+      }
+      
+      const deviation = (data[i].close - sma20[i]) / sma20[i];
+      
+      if (deviation < -0.02) { // 2% below mean
+        signals.push('BUY');
+      } else if (deviation > 0.02) { // 2% above mean
+        signals.push('SELL');
+      } else {
+        signals.push('HOLD');
+      }
+    }
+    
+    return signals;
+  }
+
+  // Run backtest
+  function run() {
+    const ticker = document.getElementById('btTicker').value;
+    const strategy = document.getElementById('btStrategy').value;
+    const days = parseInt(document.getElementById('btDays').value);
+    const initialCapital = parseFloat(document.getElementById('btCapital').value);
+    
+    const btn = document.getElementById('btnRunBacktest');
+    btn.disabled = true;
+    btn.innerHTML = '<span class="loading-spinner"></span>Running...';
+    
+    // Use setTimeout to allow UI to update
+    setTimeout(() => {
+      try {
+        // Generate historical data
+        historicalData = generateHistoricalData(ticker, days);
+        
+        // Get strategy signals
+        let signals;
+        if (strategy === 'ma_crossover') {
+          signals = strategyMACrossover(historicalData);
+        } else if (strategy === 'rsi') {
+          signals = strategyRSI(historicalData);
+        } else if (strategy === 'mean_reversion') {
+          signals = strategyMeanReversion(historicalData);
+        }
+        
+        // Execute backtest
+        backtestResults = executeBacktest(historicalData, signals, initialCapital, ticker);
+        
+        // Display results
+        displayResults(backtestResults, ticker, days);
+        
+        btn.disabled = false;
+        btn.innerHTML = 'Run Backtest';
+      } catch (error) {
+        console.error('Backtest error:', error);
+        btn.disabled = false;
+        btn.innerHTML = 'Run Backtest';
+        alert('Backtest failed: ' + error.message);
+      }
+    }, 100);
+  }
+
+  // Execute backtest simulation
+  function executeBacktest(data, signals, initialCapital, ticker) {
+    let cash = initialCapital;
+    let position = 0; // shares held
+    let entryPrice = 0;
+    const trades = [];
+    const equityCurve = [initialCapital];
+    
+    for (let i = 0; i < data.length; i++) {
+      const signal = signals[i];
+      const price = data[i].close;
+      
+      if (signal === 'BUY' && position === 0) {
+        // Buy with 95% of cash
+        const sharesToBuy = Math.floor((cash * 0.95) / price);
+        if (sharesToBuy > 0) {
+          position = sharesToBuy;
+          entryPrice = price;
+          cash -= sharesToBuy * price;
+          
+          trades.push({
+            date: data[i].date,
+            action: 'BUY',
+            price: price,
+            shares: sharesToBuy,
+            value: sharesToBuy * price,
+            pnl: 0
+          });
+        }
+      } else if (signal === 'SELL' && position > 0) {
+        // Sell all position
+        const proceeds = position * price;
+        const pnl = (price - entryPrice) * position;
+        cash += proceeds;
+        
+        trades.push({
+          date: data[i].date,
+          action: 'SELL',
+          price: price,
+          shares: position,
+          value: proceeds,
+          pnl: pnl
+        });
+        
+        position = 0;
+        entryPrice = 0;
+      }
+      
+      // Calculate equity
+      const equity = cash + (position * price);
+      equityCurve.push(equity);
+    }
+    
+    // Calculate metrics
+    const finalValue = cash + (position * data[data.length - 1].close);
+    const totalReturn = ((finalValue - initialCapital) / initialCapital) * 100;
+    
+    // Calculate Sharpe ratio (simplified)
+    const returns = [];
+    for (let i = 1; i < equityCurve.length; i++) {
+      returns.push((equityCurve[i] - equityCurve[i-1]) / equityCurve[i-1]);
+    }
+    const avgReturn = returns.reduce((a, b) => a + b, 0) / returns.length;
+    const stdDev = Math.sqrt(returns.reduce((sum, r) => sum + Math.pow(r - avgReturn, 2), 0) / returns.length);
+    const sharpeRatio = stdDev === 0 ? 0 : (avgReturn / stdDev) * Math.sqrt(252); // Annualized
+    
+    // Calculate max drawdown
+    let peak = equityCurve[0];
+    let maxDrawdown = 0;
+    for (let i = 1; i < equityCurve.length; i++) {
+      if (equityCurve[i] > peak) peak = equityCurve[i];
+      const drawdown = (peak - equityCurve[i]) / peak;
+      if (drawdown > maxDrawdown) maxDrawdown = drawdown;
+    }
+    
+    // Calculate win rate
+    const winningTrades = trades.filter(t => t.action === 'SELL' && t.pnl > 0).length;
+    const closedTrades = trades.filter(t => t.action === 'SELL').length;
+    const winRate = closedTrades === 0 ? 0 : (winningTrades / closedTrades) * 100;
+    
+    return {
+      ticker,
+      initialCapital,
+      finalValue,
+      totalReturn,
+      sharpeRatio,
+      maxDrawdown: maxDrawdown * 100,
+      winRate,
+      totalTrades: closedTrades,
+      trades,
+      equityCurve
+    };
+  }
+
+  // Display backtest results
+  function displayResults(results, ticker, days) {
+    document.getElementById('backtestResults').style.display = 'block';
+    
+    // Update metrics
+    const returnEl = document.getElementById('btTotalReturn');
+    returnEl.textContent = results.totalReturn.toFixed(2) + '%';
+    returnEl.className = 'metric-value ' + (results.totalReturn >= 0 ? 'positive' : 'negative');
+    
+    document.getElementById('btSharpe').textContent = results.sharpeRatio.toFixed(2);
+    
+    const ddEl = document.getElementById('btMaxDrawdown');
+    ddEl.textContent = '-' + results.maxDrawdown.toFixed(2) + '%';
+    ddEl.className = 'metric-value negative';
+    
+    document.getElementById('btWinRate').textContent = results.winRate.toFixed(1) + '%';
+    document.getElementById('btTotalTrades').textContent = results.totalTrades;
+    
+    const finalEl = document.getElementById('btFinalValue');
+    finalEl.textContent = '$' + results.finalValue.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+    finalEl.className = 'metric-value ' + (results.finalValue >= results.initialCapital ? 'positive' : 'negative');
+    
+    // Update badge
+    document.getElementById('btEquityBadge').textContent = `${days} days · ${ticker}`;
+    
+    // Draw equity curve
+    drawEquityCurve(results.equityCurve, results.initialCapital);
+    
+    // Populate trades table
+    populateTradesTable(results.trades);
+    document.getElementById('btTradeCount').textContent = results.trades.length + ' trades';
+  }
+
+  // Draw equity curve chart
+  function drawEquityCurve(equityCurve, initialCapital) {
+    const canvas = document.getElementById('btEquityChart');
+    const ctx = canvas.getContext('2d');
+    const rect = canvas.parentElement.getBoundingClientRect();
+    
+    canvas.width = rect.width * 2;
+    canvas.height = rect.height * 2;
+    ctx.scale(2, 2);
+    
+    const w = rect.width;
+    const h = rect.height;
+    const padding = { top: 20, right: 20, bottom: 40, left: 80 };
+    const chartW = w - padding.left - padding.right;
+    const chartH = h - padding.top - padding.bottom;
+    
+    ctx.clearRect(0, 0, w, h);
+    
+    const min = Math.min(...equityCurve) * 0.95;
+    const max = Math.max(...equityCurve) * 1.05;
+    const range = max - min;
+    
+    // Draw grid lines
+    ctx.strokeStyle = 'rgba(30, 42, 66, 0.5)';
+    ctx.lineWidth = 1;
+    for (let i = 0; i <= 4; i++) {
+      const y = padding.top + (chartH * i / 4);
+      ctx.beginPath();
+      ctx.moveTo(padding.left, y);
+      ctx.lineTo(w - padding.right, y);
+      ctx.stroke();
+      
+      // Y-axis labels
+      const value = max - (range * i / 4);
+      ctx.fillStyle = 'rgba(136, 153, 180, 0.8)';
+      ctx.font = '11px JetBrains Mono';
+      ctx.textAlign = 'right';
+      ctx.fillText('$' + value.toLocaleString('en-US', {maximumFractionDigits: 0}), padding.left - 10, y + 4);
+    }
+    
+    // Draw baseline (initial capital)
+    const baselineY = padding.top + chartH - ((initialCapital - min) / range) * chartH;
+    ctx.strokeStyle = 'rgba(136, 153, 180, 0.3)';
+    ctx.setLineDash([4, 4]);
+    ctx.beginPath();
+    ctx.moveTo(padding.left, baselineY);
+    ctx.lineTo(w - padding.right, baselineY);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    
+    // Draw equity curve
+    const finalValue = equityCurve[equityCurve.length - 1];
+    const isProfitable = finalValue >= initialCapital;
+    const lineColor = isProfitable ? '#22c55e' : '#ef4444';
+    const fillColor = isProfitable ? 'rgba(34, 197, 94, 0.1)' : 'rgba(239, 68, 68, 0.1)';
+    
+    ctx.beginPath();
+    equityCurve.forEach((value, i) => {
+      const x = padding.left + (i / (equityCurve.length - 1)) * chartW;
+      const y = padding.top + chartH - ((value - min) / range) * chartH;
+      
+      if (i === 0) {
+        ctx.moveTo(x, y);
+      } else {
+        ctx.lineTo(x, y);
+      }
+    });
+    
+    ctx.strokeStyle = lineColor;
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    
+    // Fill area under curve
+    const lastX = padding.left + chartW;
+    const lastY = padding.top + chartH - ((finalValue - min) / range) * chartH;
+    ctx.lineTo(lastX, padding.top + chartH);
+    ctx.lineTo(padding.left, padding.top + chartH);
+    ctx.closePath();
+    ctx.fillStyle = fillColor;
+    ctx.fill();
+    
+    // Draw final value label
+    ctx.fillStyle = lineColor;
+    ctx.font = 'bold 12px JetBrains Mono';
+    ctx.textAlign = 'left';
+    ctx.fillText('$' + finalValue.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2}), lastX - 120, lastY - 10);
+  }
+
+  // Populate trades table
+  function populateTradesTable(trades) {
+    const tbody = document.getElementById('btTradesBody');
+    
+    if (trades.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;padding:40px;color:var(--text-muted);">No trades executed</td></tr>';
+      return;
+    }
+    
+    let html = '';
+    trades.forEach(trade => {
+      const pnlClass = trade.pnl > 0 ? 'positive' : trade.pnl < 0 ? 'negative' : '';
+      const pnlText = trade.action === 'SELL' ? 
+        (trade.pnl >= 0 ? '+' : '') + '$' + trade.pnl.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2}) : 
+        '—';
+      
+      html += `<tr>
+        <td>${trade.date}</td>
+        <td><span class="side-badge ${trade.action === 'BUY' ? 'long' : 'short'}">${trade.action}</span></td>
+        <td>$${trade.price.toFixed(2)}</td>
+        <td>${trade.shares}</td>
+        <td>$${trade.value.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</td>
+        <td class="${pnlClass}">${pnlText}</td>
+      </tr>`;
+    });
+    
+    tbody.innerHTML = html;
+  }
+
+  return { run };
+})();
+
+// ============================================================
+// Tab Switching
+// ============================================================
+function switchTab(tabName) {
+  // Update tab buttons
+  document.querySelectorAll('.tab-btn').forEach(btn => {
+    btn.classList.remove('active');
+  });
+  event.target.classList.add('active');
+  
+  // Update tab content
+  document.querySelectorAll('.tab-content').forEach(content => {
+    content.classList.remove('active');
+  });
+  document.getElementById('tab-' + tabName).classList.add('active');
+}
+
+// ============================================================
+// INIT
+// ============================================================
+UI.updateClock();
+setInterval(() => UI.updateClock(), 1000);
+UI.renderAll();
+
+// ============================================================
+// MODULE: PolygonAPI - Polygon.io integration
+// ============================================================
+const PolygonAPI = (() => {
+  let apiKey = '';
+  let connected = false;
+  let dataSource = 'stocks'; // stocks, crypto, forex
+
+  const BASE_URL = 'https://api.polygon.io';
+
+  async function connect(key, source) {
+    apiKey = key;
+    dataSource = source;
+    
+    try {
+      // Test connection with a simple request
+      const response = await fetch(`${BASE_URL}/v3/reference/tickers?apiKey=${apiKey}&limit=1`);
+      if (response.ok) {
+        connected = true;
+        logConnection('Polygon.io', 'Connected successfully', 'success');
+        updateStatus('polygonStatus', true);
+        return true;
+      } else {
+        throw new Error('Invalid API key or connection failed');
+      }
+    } catch (error) {
+      connected = false;
+      logConnection('Polygon.io', `Connection failed: ${error.message}`, 'error');
+      updateStatus('polygonStatus', false);
+      return false;
+    }
+  }
+
+  async function getStockQuote(symbol) {
+    if (!connected) return null;
+    
+    try {
+      const response = await fetch(`${BASE_URL}/v2/last/trade/${symbol}?apiKey=${apiKey}`);
+      const data = await response.json();
+      
+      if (data.status === 'OK' && data.results) {
+        return {
+          symbol: symbol,
+          price: data.results.p,
+          timestamp: data.results.t,
+          source: 'polygon'
+        };
+      }
+      return null;
+    } catch (error) {
+      console.error('Polygon stock quote error:', error);
+      return null;
+    }
+  }
+
+  async function getCryptoQuote(symbol) {
+    if (!connected || dataSource !== 'crypto') return null;
+    
+    try {
+      const response = await fetch(`${BASE_URL}/v1/last/crypto/${symbol}/USD?apiKey=${apiKey}`);
+      const data = await response.json();
+      
+      if (data.status === 'OK' && data.last) {
+        return {
+          symbol: symbol,
+          price: data.last.price,
+          timestamp: data.last.timestamp,
+          source: 'polygon'
+        };
+      }
+      return null;
+    } catch (error) {
+      console.error('Polygon crypto quote error:', error);
+      return null;
+    }
+  }
+
+  async function getForexQuote(symbol) {
+    if (!connected || dataSource !== 'forex') return null;
+    
+    try {
+      const response = await fetch(`${BASE_URL}/v1/last_quote/currencies/${symbol}/USD?apiKey=${apiKey}`);
+      const data = await response.json();
+      
+      if (data.status === 'OK' && data.last) {
+        return {
+          symbol: symbol,
+          price: data.last.ask,
+          timestamp: data.last.timestamp,
+          source: 'polygon'
+        };
+      }
+      return null;
+    } catch (error) {
+      console.error('Polygon forex quote error:', error);
+      return null;
+    }
+  }
+
+  function isConnected() {
+    return connected;
+  }
+
+  function getDataSource() {
+    return dataSource;
+  }
+
+  return {
+    connect,
+    getStockQuote,
+    getCryptoQuote,
+    getForexQuote,
+    isConnected,
+    getDataSource
+  };
+})();
+
+// ============================================================
+// MODULE: CoinGeckoAPI - CoinGecko integration
+// ============================================================
+const CoinGeckoAPI = (() => {
+  let apiKey = '';
+  let connected = false;
+  let selectedCoins = ['bitcoin', 'ethereum'];
+
+  const BASE_URL = 'https://api.coingecko.com/api/v3';
+
+  async function connect(key, coins) {
+    apiKey = key;
+    selectedCoins = coins || ['bitcoin', 'ethereum'];
+    
+    try {
+      // Test connection with a simple ping
+      const url = key 
+        ? `${BASE_URL}/ping?x_cg_demo_api_key=${key}`
+        : `${BASE_URL}/ping`;
+      
+      const response = await fetch(url);
+      if (response.ok) {
+        connected = true;
+        logConnection('CoinGecko', 'Connected successfully', 'success');
+        updateStatus('coingeckoStatus', true);
+        return true;
+      } else {
+        throw new Error('Connection failed');
+      }
+    } catch (error) {
+      connected = false;
+      logConnection('CoinGecko', `Connection failed: ${error.message}`, 'error');
+      updateStatus('coingeckoStatus', false);
+      return false;
+    }
+  }
+
+  async function getPrice(coinId) {
+    if (!connected) return null;
+    
+    try {
+      const url = apiKey
+        ? `${BASE_URL}/simple/price?ids=${coinId}&vs_currencies=usd&x_cg_demo_api_key=${apiKey}`
+        : `${BASE_URL}/simple/price?ids=${coinId}&vs_currencies=usd`;
+      
+      const response = await fetch(url);
+      const data = await response.json();
+      
+      if (data[coinId] && data[coinId].usd) {
+        return {
+          symbol: coinId,
+          price: data[coinId].usd,
+          timestamp: Date.now(),
+          source: 'coingecko'
+        };
+      }
+      return null;
+    } catch (error) {
+      console.error('CoinGecko price error:', error);
+      return null;
+    }
+  }
+
+  async function getMultiplePrices(coinIds) {
+    if (!connected) return null;
+    
+    try {
+      const ids = coinIds.join(',');
+      const url = apiKey
+        ? `${BASE_URL}/simple/price?ids=${ids}&vs_currencies=usd&x_cg_demo_api_key=${apiKey}`
+        : `${BASE_URL}/simple/price?ids=${ids}&vs_currencies=usd`;
+      
+      const response = await fetch(url);
+      const data = await response.json();
+      
+      const results = {};
+      coinIds.forEach(id => {
+        if (data[id] && data[id].usd) {
+          results[id] = {
+            symbol: id,
+            price: data[id].usd,
+            timestamp: Date.now(),
+            source: 'coingecko'
+          };
+        }
+      });
+      
+      return results;
+    } catch (error) {
+      console.error('CoinGecko multiple prices error:', error);
+      return null;
+    }
+  }
+
+  function isConnected() {
+    return connected;
+  }
+
+  function getSelectedCoins() {
+    return selectedCoins;
+  }
+
+  return {
+    connect,
+    getPrice,
+    getMultiplePrices,
+    isConnected,
+    getSelectedCoins
+  };
+})();
+
+// ============================================================
+// MODULE: APIManager - Manages API connections and data sources
+// ============================================================
+const APIManager = (() => {
+  let currentDataSource = 'mock'; // mock, polygon, coingecko, hybrid
+  let connectionLog = [];
+
+  async function connectPolygon() {
+    const key = document.getElementById('polygonKey').value;
+    const source = document.getElementById('polygonSource').value;
+    
+    if (!key) {
+      logConnection('Polygon.io', 'API key is required', 'error');
+      return;
+    }
+
+    const statusEl = document.getElementById('polygonStatus');
+    statusEl.className = 'api-status testing';
+    statusEl.innerHTML = '<div class="api-status-dot"></div><span>Testing...</span>';
+
+    const success = await PolygonAPI.connect(key, source);
+    
+    if (success) {
+      logConnection('Polygon.io', `Connected for ${source} data`, 'success');
+    }
+  }
+
+  async function connectCoinGecko() {
+    const key = document.getElementById('coingeckoKey').value;
+    const pairsSelect = document.getElementById('coingeckoPairs');
+    const selectedPairs = Array.from(pairsSelect.selectedOptions).map(opt => opt.value);
+
+    const statusEl = document.getElementById('coingeckoStatus');
+    statusEl.className = 'api-status testing';
+    statusEl.innerHTML = '<div class="api-status-dot"></div><span>Testing...</span>';
+
+    const success = await CoinGeckoAPI.connect(key, selectedPairs);
+    
+    if (success) {
+      logConnection('CoinGecko', `Connected for ${selectedPairs.length} cryptocurrencies`, 'success');
+    }
+  }
+
+  function setDataSource(source) {
+    currentDataSource = source;
+    
+    // Update button states
+    document.querySelectorAll('.data-source-btn').forEach(btn => {
+      btn.classList.remove('active');
+    });
+    document.getElementById('dataSource' + source.charAt(0).toUpperCase() + source.slice(1)).classList.add('active');
+    
+    logConnection('System', `Data source changed to ${source}`, 'info');
+    updateApiStatusBadge();
+  }
+
+  function updateApiStatusBadge() {
+    const badge = document.getElementById('apiStatusBadge');
+    const polygonConnected = PolygonAPI.isConnected();
+    const coingeckoConnected = CoinGeckoAPI.isConnected();
+    
+    if (currentDataSource === 'mock') {
+      badge.textContent = 'Mock Data';
+      badge.className = 'panel-badge neutral';
+    } else if (currentDataSource === 'polygon' && polygonConnected) {
+      badge.textContent = 'Polygon.io Live';
+      badge.className = 'panel-badge positive';
+    } else if (currentDataSource === 'coingecko' && coingeckoConnected) {
+      badge.textContent = 'CoinGecko Live';
+      badge.className = 'panel-badge positive';
+    } else if (currentDataSource === 'hybrid' && (polygonConnected || coingeckoConnected)) {
+      badge.textContent = 'Hybrid Live';
+      badge.className = 'panel-badge positive';
+    } else {
+      badge.textContent = 'Not Connected';
+      badge.className = 'panel-badge neutral';
+    }
+  }
+
+  function logConnection(source, message, type) {
+    const timestamp = new Date().toLocaleTimeString();
+    const entry = { timestamp, source, message, type };
+    connectionLog.unshift(entry);
+    
+    if (connectionLog.length > 50) {
+      connectionLog = connectionLog.slice(0, 50);
+    }
+    
+    renderConnectionLog();
+  }
+
+  function renderConnectionLog() {
+    const logEl = document.getElementById('connectionLog');
+    if (!logEl) return;
+    
+    if (connectionLog.length === 0) {
+      logEl.innerHTML = '<div style="color:var(--text-muted);">No connections established yet</div>';
+      return;
+    }
+    
+    logEl.innerHTML = connectionLog.map(entry => {
+      const color = entry.type === 'success' ? 'var(--green)' : 
+                    entry.type === 'error' ? 'var(--red)' : 
+                    entry.type === 'info' ? 'var(--accent)' : 'var(--text-secondary)';
+      return `<div style="color:${color};margin-bottom:4px;">
+        <span style="color:var(--text-muted);">[${entry.timestamp}]</span> 
+        <strong>${entry.source}:</strong> ${entry.message}
+      </div>`;
+    }).join('');
+  }
+
+  function getCurrentDataSource() {
+    return currentDataSource;
+  }
+
+  return {
+    connectPolygon,
+    connectCoinGecko,
+    setDataSource,
+    getCurrentDataSource,
+    updateApiStatusBadge,
+    logConnection
+  };
+})();
+
+// Helper function to update status indicators
+function updateStatus(elementId, connected) {
+  const el = document.getElementById(elementId);
+  if (connected) {
+    el.className = 'api-status connected';
+    el.innerHTML = '<div class="api-status-dot"></div><span>Connected</span>';
+  } else {
+    el.className = 'api-status disconnected';
+    el.innerHTML = '<div class="api-status-dot"></div><span>Disconnected</span>';
+  }
+}
+
+// Helper function for logging
+function logConnection(source, message, type) {
+  APIManager.logConnection(source, message, type);
+}
+
+</script>
+</body>
+</html>
